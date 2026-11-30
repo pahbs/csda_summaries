@@ -1,0 +1,47 @@
+#!/bin/bash
+# Weekly refresh of the Earth Observation Archive Density page (html/archive_density.html). Cron on forest202:
+#
+#   0 8 * * 0 /home/pmontesa/code/csda_summaries/lib/archive_density_weekly.sh      # Sundays 8 am, after the 3 am first look
+#
+# 1. Fetch:   every constellation in archive_density.VENDORS searches its last 3 months again (new and late acquisitions),
+#             all side by side. SuperDove then recounts its days; Landsat, Sentinel-2 and SuperDove their satellites.
+#             A month whose search fails keeps its previous counts; a vendor that fails keeps all of them.
+# 2. Build:   the page, and its data files in the data repository (lib/data_repo.py).
+# 3. Publish: push the data repository, then commit and push the page alone ("Archive density: weekly refresh <date>").
+#
+# By hand: lib/archive_density_weekly.sh [--no-push]   (--no-push: fetch and build only)
+# One run at a time. Logs: $STORE/logs/<date>/ (run.log, then one per step), kept 90 days.
+set -u
+STORE=${ARCHIVE_DENSITY_STORE:-/explore/nobackup/people/pmontesa/multistac/global_analysis/monthly_fp}
+REPO=/home/pmontesa/code/csda_summaries
+PYTHON=/panfs/ccds02/app/modules/jupyter/ilab/tensorflow-kernel/bin/python
+LOGS=$STORE/logs/$(date +%Y%m%d)
+mkdir -p "$LOGS"
+say() { echo "$(date '+%F %T') $*" >> "$LOGS/run.log"; }
+exec 9>"$STORE/logs/.lock"
+flock -n 9 || { say "a previous run is still going; skipped"; exit 0; }
+export USE_PYGEOS=0 PYTHONWARNINGS=ignore
+cd "$REPO/lib" || exit 1
+step() {   # step <command> [vendor]: one archive_density.py step, logged to <command>_<vendor>.log
+    "$PYTHON" -u archive_density.py "$@" 2>&1 | grep --line-buffered -v 'PROJ:' >> "$LOGS/$1_${2:-page}.log"
+    local s=${PIPESTATUS[0]}; [ "$s" = 0 ] || say "FAILED: $* (exit $s)"; return "$s"
+}
+
+say "start on $(hostname)"
+for v in $("$PYTHON" -c 'import archive_density as a; print(*a.VENDORS)' 2>/dev/null); do
+    case $v in
+        superdove)         (step fetch $v && step days $v && step satellites $v) & ;;
+        landsat|sentinel2) (step fetch $v && step satellites $v) & ;;
+        *)                 step fetch $v & ;;
+    esac
+done
+wait
+step build || exit 1
+[ "${1:-}" = --no-push ] && { say "built, not pushed (--no-push)"; exit 0; }
+
+msg="Archive density: weekly refresh $(date +%F)"
+"$PYTHON" -c "import data_repo; data_repo.push('$msg')" >> "$LOGS/run.log" 2>&1 || { say "FAILED: data repository push"; exit 1; }
+git -C "$REPO" commit -q -m "$msg" -- html/archive_density.html && git -C "$REPO" push -q origin HEAD:master \
+    && say "published" || say "FAILED: page commit or push (data repository is pushed)"
+find "$STORE/logs" -mindepth 1 -maxdepth 1 -type d -mtime +90 -exec rm -r {} +
+grep -q FAILED "$LOGS/run.log" && exit 1 || exit 0

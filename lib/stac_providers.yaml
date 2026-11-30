@@ -176,7 +176,7 @@ satellogic:
     token_header: authorizationToken
     contracts_url: https://api.satellogic.com/contracts
   search: {page_size: 1000, max_concurrency: 2, timeout: 120}
-  # Next links are re-POSTed with an empty body (matches SatellogicSTACClient)
+  # Next links are POSTed with the link's own body (search + token); empty when the link has none
   next_link: post_empty
   # Smoke test 2026-10-11: intersects accepted; 'query' rejected (HTTP 403,
   # "use filter extension"); cql2-json filter on eo:cloud_cover works.

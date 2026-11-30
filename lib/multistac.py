@@ -179,7 +179,8 @@ class Provider:
             if not link:
                 break
             if self.profile.get("next_link") == "post_empty":
-                method, url, body = "POST", link["href"], {}
+                # Satellogic: the link's own body (search + page token); an empty body would return its newest items instead
+                method, url, body = "POST", link["href"], link.get("body") or {}
             else:
                 method = link.get("method", "GET").upper()
                 url = link["href"]

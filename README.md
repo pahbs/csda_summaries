@@ -142,7 +142,7 @@ the interactive map.
 |---|---|
 | Vendor Archive First Look | Automatic, every day at 3 am on ADAPT (`lib/first_look_daily.sh`, cron). By hand: `python lib/first_look_daily.py` |
 | Thumbnails of candidates | `notebooks/thumbnail_viewer.ipynb` (private page on ADAPT) |
-| Earth Observation Archive Density | `python lib/archive_density.py fetch <vendor>`, then `python lib/archive_density.py build` |
+| Earth Observation Archive Density | Automatic, every Sunday at 8 am on ADAPT (`lib/archive_density_weekly.sh`, cron). By hand: `lib/archive_density_weekly.sh` |
 | Data tracking pages | `notebooks/airbus_order_tracking.ipynb`, `notebooks/vantor_legion_supp_tracking.ipynb` |
 | Footprints map | `notebooks/footprint_CSDA_eval_all_data.ipynb` |
 | Timeline | `notebooks/timeline.ipynb` |
