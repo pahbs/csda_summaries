@@ -13,7 +13,7 @@
   --grid: #e6e5e0; --com: #2a78d6; --gov: #eb6834; --ring: #0b0b0b; --bar: #256abf; --bar-bg: #e9edf3;
   --link: #1c5cab; --edge: rgba(0,0,0,.45);
   --t-mwir: #eb6834; --t-wv: #2a78d6; --t-l8: #eda100; --t-l11: #e87ba4; --t-l12: #008300; --t-co2: #6250d6;
-  --ox-ocean: #e8edf2; --ox-land: #cdd0c4; --ox-night: .62;
+  --ox-ocean: #e8edf2; --ox-land: #cdd0c4; --ox-night: .62; --strat-task: #6250d6; --strat-mon: #1baf7a;
 }
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) .viz-root {
@@ -22,7 +22,7 @@
     --grid: #30302d; --com: #3987e5; --gov: #d95926; --ring: #f0efec; --bar: #3987e5; --bar-bg: #2b2f36;
     --link: #86b6ef; --edge: rgba(255,255,255,.55);
     --t-mwir: #d95926; --t-wv: #3987e5; --t-l8: #c98500; --t-l11: #d55181; --t-l12: #008300; --t-co2: #9085e9;
-    --ox-ocean: #222a33; --ox-land: #4b4c46; --ox-night: .5;
+    --ox-ocean: #222a33; --ox-land: #4b4c46; --ox-night: .5; --strat-task: #9085e9; --strat-mon: #199e70;
   }
 }
 :root[data-theme="dark"] .viz-root {
@@ -31,7 +31,7 @@
   --grid: #30302d; --com: #3987e5; --gov: #d95926; --ring: #f0efec; --bar: #3987e5; --bar-bg: #2b2f36;
   --link: #86b6ef; --edge: rgba(255,255,255,.55);
   --t-mwir: #d95926; --t-wv: #3987e5; --t-l8: #c98500; --t-l11: #d55181; --t-l12: #008300; --t-co2: #9085e9;
-  --ox-ocean: #222a33; --ox-land: #4b4c46; --ox-night: .5;
+  --ox-ocean: #222a33; --ox-land: #4b4c46; --ox-night: .5; --strat-task: #9085e9; --strat-mon: #199e70;
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -103,7 +103,8 @@ h2 .wip { margin-left: 8px; vertical-align: 2px; white-space: nowrap; }
 #shared { position: sticky; top: 0; z-index: 6; background: var(--surface); margin-bottom: 16px; }
 #shared .filters { position: static; margin: 0; padding: 8px 0 6px; border: 0; gap: 6px 18px; }
 #shared .tabs { margin: 4px 0 0; }
-#shared.no-color .key .sw, #shared.no-color #f-sector .sw { display: none; }
+#shared.no-color .key .sw, #shared.no-color #f-sector .sw, #shared.no-color #f-scope .sw, #shared.no-color #f-strat .sw { display: none; }
+.f-break { flex-basis: 100%; height: 0; }   /* Highlight and Find on their own line */
 #f-color-box[inert] { opacity: .4; }
 #f-q { width: 170px; }
 #f-aff { max-width: 150px; }
@@ -192,6 +193,7 @@ table.ox-res { border-collapse: collapse; font-size: 12.5px; margin: 10px 0 2px;
     <label>Sector <span id="f-sector"></span></label>
     <label>Status <span id="f-scope"></span></label>
     <label>Strategy <span id="f-strat"></span></label>
+    <div class="f-break" aria-hidden="true"></div>
     <label>Highlight <select id="f-aff"><option value="">all data owners</option></select></label>
     <label>Find <input type="search" id="f-q" placeholder="e.g. Legion, WorldView-3" title="Constellation, owner or sensor; separate names with commas to compare"></label>
     <div class="key" id="key" aria-label="Color key"></div>
@@ -419,12 +421,12 @@ const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (parent) parent.appendChild(e); return e; };
 const css = v => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim();
-// Color by: data owner (its own color), or one of the two-way filters (first class blue, second orange, none given gray)
+// Color by: data owner (its own color), or one of the two-way filters (sector and status blue / orange, strategy violet / aqua; none given gray)
 const GROUP_ACQ = new Map(D.groups.map(g => [g.group, g.acquisition]));
 const acq = x => x.acquisition !== undefined ? x.acquisition : GROUP_ACQ.get(x.group);   // sensors: their constellation's strategy
 const CLASSES = {sector: [['Commercial', 'var(--com)'], ['Civil', 'var(--gov)']],
                  status: [['Current', 'var(--com)'], ['Not current', 'var(--gov)']],
-                 strategy: [['Tasking', 'var(--com)'], ['Monitoring', 'var(--gov)']]};
+                 strategy: [['Tasking', 'var(--strat-task)'], ['Monitoring', 'var(--strat-mon)']]};
 const classOf = g => S.colorBy === 'sector' ? g.sector : S.colorBy === 'status' ? (g.current ? 'Current' : 'Not current') : acq(g);
 const color = g => S.colorBy === 'affiliation' ? (D.affiliation_colors[g.affiliation] || 'var(--ink-3)')
   : ((CLASSES[S.colorBy].find(c => c[0] === classOf(g)) || [, 'var(--ink-3)'])[1]);
