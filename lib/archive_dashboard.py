@@ -66,10 +66,28 @@ def site_rows(sites: gpd.GeoDataFrame) -> pd.Series:
     return ~sites["aoi_family"].fillna("").str.contains("ARD acquisition area")
 
 
+def read_sites(sites_file: Union[str, Path] = None, name_field: str = None) -> gpd.GeoDataFrame:
+    """The sites file, with sites that share a name told apart by their outline, e.g. "Baotou (1 km box)" and "Baotou
+    (3 km circle)": the first look keeps, searches and shows its sites by name."""
+    sites_file, name_field = sites_file or SITES, name_field or SITE_NAME_FIELD
+    gdf = gpd.read_file(sites_file)
+    names = gdf[name_field]
+    dup = names.notna() & names.duplicated(keep=False)
+    if dup.any():
+        size = gdf.get("aoi_size_km", pd.Series(index=gdf.index, dtype=float))
+        shape = gdf.get("aoi_shape", pd.Series(index=gdf.index, dtype=object))
+        tag = [" ".join(x for x in [f"{s:g} km" if pd.notna(s) else "", str(h) if pd.notna(h) else ""] if x) for s, h in zip(size, shape)]
+        gdf.loc[dup, name_field] = [f"{n} ({t})" if t else n for n, t in zip(names[dup], pd.Series(tag, index=gdf.index)[dup])]
+        still = dup & gdf[name_field].duplicated(keep=False)   # the same outline too: numbered
+        if still.any():
+            gdf.loc[still, name_field] += " #" + (gdf[still].groupby(name_field).cumcount() + 1).astype(str)
+    return gdf
+
+
 def load_sites() -> gpd.GeoDataFrame:
-    """The first-look sites (site_rows of SITES), named by SITE_NAME_FIELD."""
+    """The first-look sites (site_rows of SITES), named by SITE_NAME_FIELD (read_sites: shared names told apart)."""
     import multistac
-    sites = gpd.read_file(SITES)
+    sites = read_sites()
     return multistac.load_sites(sites[site_rows(sites)], site_name_field=SITE_NAME_FIELD)
 
 # What differs between vendors, for the SMEs. Levels are in processing order.
@@ -294,7 +312,7 @@ def acquisitions(gdf: gpd.GeoDataFrame, sites: gpd.GeoDataFrame, levels: List[st
 
 def _site_table(sites: gpd.GeoDataFrame, sites_file: Union[str, Path], name_field: str) -> List[dict]:
     """Each site's place and its own requirements from the sites file, where it has them."""
-    limits = gpd.read_file(sites_file).drop_duplicates(name_field).set_index(name_field)
+    limits = read_sites(sites_file, name_field).drop_duplicates(name_field).set_index(name_field)
     out = []
     for name, geometry in zip(sites.site_name, sites.geometry):
         row = limits.loc[name] if name in limits.index else {}
@@ -319,7 +337,7 @@ def _site_fields(row) -> dict:
 def add_site_fields(data_dir: Path = DATA_DIR, sites_file: Union[str, Path] = None, name_field: str = None) -> None:
     """Add Source, Surface Domain and Program Use to the sites of tabs already published (no catalog search)."""
     sites_file, name_field = sites_file or SITES, name_field or SITE_NAME_FIELD
-    table = gpd.read_file(sites_file).drop_duplicates(name_field).set_index(name_field)
+    table = read_sites(sites_file, name_field).drop_duplicates(name_field).set_index(name_field)
     for path in sorted(Path(data_dir).glob("*.json")):
         if path.name == INDEX or path.name.endswith(".ids.json"):
             continue
