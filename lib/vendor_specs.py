@@ -25,7 +25,7 @@ GID = {"Vendor Specs": 1094438485, "SME needs": 1783095051}
 # Controlled vocabularies used by the checks (values seen in the sheet that are fine)
 STATUS = {"Operational", "Constellation", "Limited", "Planned", "Retired", "Failed", "Deorbited"}
 CURRENT_STATUS = {"Operational", "Constellation", "Limited"}
-SECTOR = {"Commercial", "Government"}
+SECTOR = {"Commercial", "Civil", "Government"}   # the sheet now says Civil; read as Government below
 SCANNER = {"Pushbroom", "Whiskbroom", "Frame", "Frame/Video", "Pushframe"}
 ACQUISITION = {"Tasking", "Monitoring"}
 ACQUISITION_ALIAS = {"Systematic": "Monitoring"}   # the sheet's older term, shown as Monitoring
@@ -938,6 +938,35 @@ def _same(a: str, b: str) -> bool:
     return bool(re.fullmatch(num, a) and re.fullmatch(num, b)) and float(a) == float(b)
 
 
+def _locate(raw: pd.DataFrame, log: pd.DataFrame) -> pd.DataFrame:
+    """The edit record with each edit's row (sheet_row, cell) as the sheet is now: found by the label it was recorded
+    under (constellation + sensor), since rows get re-sorted in the sheet. A label no longer in the sheet is matched by
+    its sensor name when exactly one row has it (a renamed constellation). A label with no row at all whose edits all
+    filled empty cells is a row the record adds: it goes after the last row. Otherwise sheet_row is NaN (not found)."""
+    log = log.copy()
+    if not len(log):
+        return log
+    rows = dict(zip(raw.label, raw.sheet_row))
+    sensor = raw["Sensor Name"].fillna("").astype(str).str.strip()
+    added, nxt = {}, int(raw.sheet_row.max()) + 1
+    where = {}
+    for label, g in log.groupby("label", sort=False):
+        if label in rows:
+            where[label] = rows[label]
+            continue
+        hit = raw.sheet_row[[s != "" and (label == s or label.endswith(" " + s)) for s in sensor]]
+        if len(hit) == 1:
+            where[label] = int(hit.iloc[0])
+        elif not len(hit) and (g.before == EMPTY).all():
+            where[label] = added[label] = nxt
+            nxt += 1
+        else:
+            where[label] = np.nan
+    log["sheet_row"] = log.label.map(where)
+    log["cell"] = [f"{c}{int(r)}" if pd.notna(r) else "" for c, r in zip(log.column, log.sheet_row)]
+    return log
+
+
 def apply_edits(raw: pd.DataFrame, log: pd.DataFrame):
     """Apply the edit record to the sheet as read now. Per cell, `status`:
     'in sheet' = the sheet already holds the new value; 'applied (not yet in sheet)' = the sheet still holds the
@@ -946,14 +975,15 @@ def apply_edits(raw: pd.DataFrame, log: pd.DataFrame):
     Rows the record adds that the sheet does not have yet are added (empty) before the edits are applied.
     Returns (edited copy of raw, log with `now` = sheet value and `status`)."""
     raw = raw.copy()
-    rows = pd.to_numeric(log["sheet_row"]).astype(int) if len(log) else pd.Series(dtype=int)
-    for row in sorted(set(rows) - set(raw.sheet_row)):
-        raw.loc[len(raw)] = {"sheet_row": row, "label": log.loc[rows == row, "label"].iloc[0]}
+    log = _locate(raw, log)
+    for row in sorted(set(log.sheet_row.dropna().astype(int)) - set(raw.sheet_row)):   # rows the record adds
+        raw.loc[len(raw)] = {"sheet_row": row, "label": log.loc[log.sheet_row == row, "label"].iloc[0]}
     raw = raw.reset_index(drop=True)
     out = raw.copy()
-    log = log.copy()
     now, status = [], []
     for e in log.itertuples():
+        if pd.isna(e.sheet_row):
+            now.append(""); status.append("skipped: row not found"); continue
         i = out.index[out.sheet_row == int(e.sheet_row)][0]
         v = _cell_text(raw.at[i, e.field])
         now.append(v)
