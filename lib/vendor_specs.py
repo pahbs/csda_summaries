@@ -27,7 +27,8 @@ STATUS = {"Operational", "Constellation", "Limited", "Planned", "Retired", "Fail
 CURRENT_STATUS = {"Operational", "Constellation", "Limited"}
 SECTOR = {"Commercial", "Government"}
 SCANNER = {"Pushbroom", "Whiskbroom", "Frame", "Frame/Video", "Pushframe"}
-ACQUISITION = {"Tasking", "Systematic"}
+ACQUISITION = {"Tasking", "Monitoring"}
+ACQUISITION_ALIAS = {"Systematic": "Monitoring"}   # the sheet's older term, shown as Monitoring
 YES_NO = {"Yes", "No", "Limited"}
 # Satellite size class by mass (kg), as in csda_specs_multispec_smry.ipynb
 SIZE_CLASS = [("Nano", 1, 10), ("Micro", 10, 100), ("Mini", 100, 500), ("Medium", 500, 1000), ("Large", 1000, 1e9)]
@@ -50,6 +51,8 @@ def load(source: Optional[str] = None) -> pd.DataFrame:
     df = pd.read_csv(source or csv_url(), dtype=str)
     df = df.loc[:, ~df.columns.str.startswith("Unnamed")]
     df = df.apply(lambda s: s.str.strip().mask(s.str.strip() == "") if s.dtype == object else s)
+    if "Acquisition Strategy" in df:
+        df["Acquisition Strategy"] = df["Acquisition Strategy"].replace(ACQUISITION_ALIAS)
     con = df["Constellation/Platform"].fillna("")
     front = pd.DataFrame({"sheet_row": np.arange(len(df)) + 2,
                           "label": (con + " " + df["Sensor Name"].fillna("")).str.strip()}, index=df.index)
@@ -776,14 +779,14 @@ def orbit_inputs(df: pd.DataFrame, inclination: Optional[dict] = None) -> pd.Dat
         ag = r["Agility (off-nadir, ± degrees )"]
         agility = 0.0 if str(ag).strip().lower() == "limited" else to_number(ag)
         half = half_swath_angle(alt, swath) if not (np.isnan(alt) or np.isnan(swath)) else np.nan
-        if np.isnan(agility) and str(r["Acquisition Strategy"]).strip() == "Systematic" and swath >= 100:
+        if np.isnan(agility) and str(r["Acquisition Strategy"]).strip() == "Monitoring" and swath >= 100:
             agility = 0.0
-            notes.append("no agility in the sheet; wide-swath systematic mapper, so nadir-looking assumed")
+            notes.append("no agility in the sheet; wide-swath monitoring mission, so nadir-looking assumed")
         missing = [k for k, v in (("altitude", alt), ("swath", swath), ("inclination", incl)) if np.isnan(v)]
         rows.append(dict(sheet_row=r["sheet_row"], label=r["label"], current=r["Mission Status"] in CURRENT_STATUS,
                          alt_km=alt, incl_deg=incl, incl_source=src, sso=sso, n_sat=nsat, swath_km=swath,
                          half_swath_deg=half, agility_deg=agility, reach_deg=half + agility,
-                         systematic=str(r["Acquisition Strategy"]).strip() == "Systematic",
+                         systematic=str(r["Acquisition Strategy"]).strip() == "Monitoring",
                          missing=", ".join(missing), notes="; ".join(notes)))
     return pd.DataFrame(rows)
 
@@ -1107,7 +1110,7 @@ def revisit_sheet_columns(revisit, groups: pd.DataFrame, df: pd.DataFrame, date:
                           f"{w.why.split(': ', 1)[-1]}" for w in why.itertuples()]
                 notes += [n for n in used.notes.unique() if n]
                 if (used.systematic & (used.half_swath_deg > cap)).any():
-                    notes.append(f"systematic imager: full swath counted in the ≤{cap:g}° view too")
+                    notes.append(f"monitoring imager: full swath counted in the ≤{cap:g}° view too")
                 if r.incl_source and not r.sso:
                     notes.append(f"inclination {r.incl_deg:g}° ({r.incl_source})")
             else:

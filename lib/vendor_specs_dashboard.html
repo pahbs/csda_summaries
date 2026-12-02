@@ -188,11 +188,12 @@ table.ox-res { border-collapse: collapse; font-size: 12.5px; margin: 10px 0 2px;
   <div id="bar-top"></div>
   <div id="shared">
   <div class="filters" role="group" aria-label="Filters">
+    <label id="f-color-box">Color by <span id="f-color"></span></label>
     <label>Sector <span id="f-sector"></span></label>
     <label>Status <span id="f-scope"></span></label>
+    <label>Strategy <span id="f-strat"></span></label>
     <label>Highlight <select id="f-aff"><option value="">all data owners</option></select></label>
     <label>Find <input type="search" id="f-q" placeholder="e.g. Legion, WorldView-3" title="Constellation, owner or sensor; separate names with commas to compare"></label>
-    <label id="f-color-box">Color by <span id="f-color"></span></label>
     <div class="key" id="key" aria-label="Color key"></div>
   </div>
   <div class="tabs" role="tablist" aria-label="Views">
@@ -200,7 +201,7 @@ table.ox-res { border-collapse: collapse; font-size: 12.5px; margin: 10px 0 2px;
     <button role="tab" id="tab-spectral" aria-controls="panel-spectral" aria-selected="false">Spectral Response</button>
     <button role="tab" id="tab-coverage" aria-controls="panel-coverage" aria-selected="false">Coverage</button>
     <button role="tab" id="tab-revisit" aria-controls="panel-revisit" aria-selected="false">Revisit</button>
-    <button role="tab" id="tab-launches" aria-controls="panel-launches" aria-selected="false">Launches &amp; Orbits</button>
+    <button role="tab" id="tab-launches" aria-controls="panel-launches" aria-selected="false">Timeline</button>
     <button role="tab" id="tab-table" aria-controls="panel-table" aria-selected="false" hidden>Data Table</button>
     <button role="tab" id="tab-quality" aria-controls="panel-quality" aria-selected="false" hidden>Database Quality <span class="count" id="tab-q-count"></span></button>
   </div>
@@ -418,13 +419,20 @@ const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (parent) parent.appendChild(e); return e; };
 const css = v => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim();
-const color = g => S.colorBy === 'sector' ? (g.sector === 'Civil' ? 'var(--gov)' : 'var(--com)')
-  : (D.affiliation_colors[g.affiliation] || 'var(--ink-3)');
+// Color by: data owner (its own color), or one of the two-way filters (first class blue, second orange, none given gray)
+const GROUP_ACQ = new Map(D.groups.map(g => [g.group, g.acquisition]));
+const acq = x => x.acquisition !== undefined ? x.acquisition : GROUP_ACQ.get(x.group);   // sensors: their constellation's strategy
+const CLASSES = {sector: [['Commercial', 'var(--com)'], ['Civil', 'var(--gov)']],
+                 status: [['Current', 'var(--com)'], ['Not current', 'var(--gov)']],
+                 strategy: [['Tasking', 'var(--com)'], ['Monitoring', 'var(--gov)']]};
+const classOf = g => S.colorBy === 'sector' ? g.sector : S.colorBy === 'status' ? (g.current ? 'Current' : 'Not current') : acq(g);
+const color = g => S.colorBy === 'affiliation' ? (D.affiliation_colors[g.affiliation] || 'var(--ink-3)')
+  : ((CLASSES[S.colorBy].find(c => c[0] === classOf(g)) || [, 'var(--ink-3)'])[1]);
 const BINS = [[1, 4, '1–4', 4.5], [5, 9, '5–9', 6.5], [10, 40, '10–40', 9], [41, 1e9, '> 40 (hyperspectral)', 12]];
 const radius = n => n == null ? 4.5 : BINS.find(b => n >= b[0] && n <= b[1])[3];
 
 // ---------- state & filters ----------
-const S = { sectors: new Set(['Commercial', 'Civil']), scope: 'current', aff: '', q: '', colorBy: 'affiliation' };
+const S = { sectors: new Set(['Commercial', 'Civil']), scope: 'current', strategies: new Set(['Tasking', 'Monitoring']), aff: '', q: '', colorBy: 'affiliation' };
 function chips(target, items, isOn, onClick) {
   const box = $(target); box.innerHTML = '';
   items.forEach(([key, label, sw]) => {
@@ -436,7 +444,7 @@ function chips(target, items, isOn, onClick) {
 // Find takes several names, separated by commas
 const terms = () => S.q.toLowerCase().split(',').map(t => t.trim()).filter(Boolean);
 const found = text => { const t = terms(), s = text.toLowerCase(); return !t.length || t.some(x => s.includes(x)); };
-const inScope = g => S.sectors.has(g.sector) && (S.scope === 'all' || g.current);
+const inScope = g => S.sectors.has(g.sector) && (S.scope === 'all' || g.current) && (S.strategies.size === 2 || S.strategies.has(acq(g)));
 const shown = () => D.groups.filter(g => inScope(g) && found([g.group, g.affiliation, g.sensors, g.constellation].join(' ')));
 const lit = g => !S.aff || g.affiliation === S.aff;
 
@@ -453,11 +461,9 @@ function showTip(ev, g) {
     ['Bands', `${fmt(g.ms_bands)} MS (incl. pan) · ${fmt(g.total_bands)} total`],
     ['Revisit', g.revisit_days != null ? fmt(g.revisit_days) + ' days' : '–'],
     ['Geolocation', g.ce90_m != null ? fmt(g.ce90_m) + ' m CE90' : '–'],
-    ['Scanner · tasking', `${esc(g.scanner || '–')} · ${esc(g.acquisition || '–')}`], ['Database rows', esc(g.sheet_rows)],
+    ['Scanner', esc(g.scanner || '–')], ['Acquisition strategy', esc(g.acquisition || '–')],
   ];
   let flags = '';
-  if (g.edits.length) flags += `<div class="flags"><b>${g.edits.length} edit${g.edits.length > 1 ? 's' : ''} applied</b>: ` +
-    g.edits.slice(0, 4).map(e => `${esc(e.field)} ${esc(e.before)} → ${esc(e.after)}`).join('; ') + (g.edits.length > 4 ? '; …' : '') + '</div>';
   if (g.qa.length) flags += `<div class="flags"><b>${g.qa.length} check${g.qa.length > 1 ? 's' : ''} flagged</b>: ` +
     [...new Set(g.qa)].slice(0, 3).map(esc).join('; ') + (g.qa.length > 3 ? '; …' : '') + '</div>';
   tip.innerHTML = `<b>${esc(g.group)}</b><table>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>${flags}`;
@@ -959,7 +965,7 @@ function drawRevisit(G) {
 function revisitLegend() {
   const ic = shape => `<svg width="16" height="16"><path d="${shapePath(shape, 8, 8, 4.6)}" fill="var(--ink-3)"/></svg>`;
   $('#lg-revisit').innerHTML = LATS.map(([, label, shape]) => `<span>${ic(shape)} ${label}</span>`).join('') +
-    `<span>Color: data owner or sector (Color by, above)</span><span>none = the orbit never reaches that latitude</span>`;
+    `<span>Color: as Color by, above</span><span>none = the orbit never reaches that latitude</span>`;
 }
 
 // ---------- data quality ----------
@@ -1004,7 +1010,7 @@ function drawTable(G) {
 // ---------- page ----------
 function drawKey(G) {
   const key = $('#key');
-  const items = S.colorBy === 'sector' ? [['Commercial', 'var(--com)'], ['Civil', 'var(--gov)']]
+  const items = S.colorBy !== 'affiliation' ? [...CLASSES[S.colorBy], ...(G.some(g => !CLASSES[S.colorBy].some(c => c[0] === classOf(g))) ? [['Not given', 'var(--ink-3)']] : [])]
     : [...new Set(G.map(g => g.affiliation))].sort().map(a => [a, D.affiliation_colors[a] || 'var(--ink-3)']);
   key.innerHTML = '';
   for (const [name, c] of items) {
@@ -1030,11 +1036,16 @@ function render() {
 }
 function init() {
   $('#subtitle').innerHTML = `<span class="wip">Work in progress</span> <span class="updated">Last updated: ${esc(D.asof)}</span>`;
-  const sectorChips = () => chips('#f-sector', ['Commercial', 'Civil'].map(k => [k, k, S.colorBy === 'sector' && color({sector: k})]), k => S.sectors.has(k),
-    k => { S.sectors.has(k) ? S.sectors.delete(k) : S.sectors.add(k); if (!S.sectors.size) S.sectors.add(k); });
-  sectorChips();
-  chips('#f-scope', [['current', 'Current'], ['all', 'All (incl. retired, planned)']], k => S.scope === k, k => S.scope = k);
-  chips('#f-color', [['affiliation', 'Data owner'], ['sector', 'Sector']], k => S.colorBy === k, k => { S.colorBy = k; sectorChips(); });
+  const toggle = (set, k) => { set.has(k) ? set.delete(k) : set.add(k); if (!set.size) set.add(k); };   // at least one stays on
+  const filterChips = () => {   // the filter chips carry their class color while it is the Color by
+    chips('#f-sector', ['Commercial', 'Civil'].map(k => [k, k, S.colorBy === 'sector' && color({sector: k})]), k => S.sectors.has(k), k => toggle(S.sectors, k));
+    chips('#f-scope', [['current', 'Current', S.colorBy === 'status' && color({current: true})], ['all', 'All']], k => S.scope === k, k => S.scope = k);
+    chips('#f-strat', ['Tasking', 'Monitoring'].map(k => [k, k, S.colorBy === 'strategy' && color({acquisition: k})]), k => S.strategies.has(k),
+      k => toggle(S.strategies, k));
+  };
+  filterChips();
+  chips('#f-color', [['affiliation', 'Data owner'], ['sector', 'Sector'], ['status', 'Status'], ['strategy', 'Strategy']], k => S.colorBy === k,
+    k => { S.colorBy = k; filterChips(); });
   chips('#foot-view', [['map', 'Map'], ['panels', 'Panels']], k => FM.view === k, k => FM.view = k);
   for (const x of D.sites) { const o = document.createElement('option'); o.value = x.name; o.label = x.place; $('#fm-sites').appendChild(o); }
   $('#fm-site').value = FM_HOME; fmSet(fmFind(FM_HOME));
@@ -1087,7 +1098,7 @@ function init() {
       `and the sun is at least ${D.revisit.sun_min_deg}° above the horizon.</li>` +
       `<li><b>Two views</b>: <i>≤ ${D.revisit.cap_deg}°</i> counts only passes that can image the site within ${D.revisit.cap_deg}° of straight down ` +
       `(best radiometric quality); <i>Full agility</i> counts every pass the satellite can point to, as vendors usually quote revisit. ` +
-      `Satellites that do not point (systematic mappers such as Landsat, MODIS and VIIRS) image their whole swath on every pass, so they have the same value in both views.</li>` +
+      `Satellites that do not point (monitoring missions such as Landsat, MODIS and VIIRS) image their whole swath on every pass, so they have the same value in both views.</li>` +
       `<li><b>Season</b>: a pass only counts in daylight. At high latitudes (60°N) the sun stays too low through much of the winter, so those passes are lost ` +
       `and the whole-year average is longer (fewer passes) than the June–August average.</li></ul>` +
       `<b>Assumptions, most significant first</b>. Throughout, orbits are circular around a spherical Earth: a close approximation, not exact.<ol>` +
@@ -1095,7 +1106,7 @@ function init() {
       `an instrument can image per orbit all remove chances, often most of them, so real revisit of a clear image is longer.</li>` +
       `<li><b>Satellites evenly spread</b>: a constellation's satellites are taken as evenly spaced around their orbits, so their passes add up neatly. ` +
       `Real constellations are often uneven, especially while satellites are being launched or replaced, which can bunch passes together.</li>` +
-      `<li><b>Pointing where the database has none</b>: wide-swath systematic mappers (Landsat, Sentinel, MODIS, VIIRS…) are taken to look straight down; ` +
+      `<li><b>Pointing where the database has none</b>: wide-swath monitoring missions (Landsat, Sentinel, MODIS, VIIRS…) are taken to look straight down; ` +
       `tasked satellites are assumed able to point to ${D.revisit.cap_deg}°, so they appear in the ≤ ${D.revisit.cap_deg}° view only.</li>` +
       `<li><b>Inclination</b>: the database has no inclination column. Sun-synchronous orbits are worked out from the altitude (crossing the equator ` +
       `southbound at 10:30); <i>Near polar</i> rows are treated the same; Legion 3–6 (45°) and EROS-C3 (139.3°, retrograde) are set in ` +
