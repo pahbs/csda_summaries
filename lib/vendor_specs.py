@@ -33,7 +33,7 @@ YES_NO = {"Yes", "No", "Limited"}
 # Satellite size class by mass (kg), as in csda_specs_multispec_smry.ipynb
 SIZE_CLASS = [("Nano", 1, 10), ("Micro", 10, 100), ("Mini", 100, 500), ("Medium", 500, 1000), ("Large", 1000, 1e9)]
 
-NUMERIC = ["Weight Range (kg)", "Orbit Altitude (km)", "Orbit Period (min)", "Revisit Time (days, < 20 ° onva)",
+NUMERIC = ["Weight Range (kg)", "Orbit Altitude (km)", "Orbit Period (min)", "Revisit Frequency (days, < 20 ° onva)",
            "Swath Width (km)", "Downlink Latency (min, median)", "n satellites",
            "Pan GSD Nadir (m)", "MS GSD Nadir (m)", "SWIR GSD Nadir (m)", "TIR GSD Nadir (m)",
            "Pan GSD Off-Nadir Min (m)", "Pan GSD Off-Nadir Max (m)", "MS GSD Off-Nadir Min (m)",
@@ -260,7 +260,7 @@ def constellations(df: pd.DataFrame, labels: Optional[Dict[str, str]] = None,
             n_satellites=g["n satellites"].sum(min_count=1),
             pan_gsd=f["Pan GSD Nadir (m)"], ms_gsd=f["MS GSD Nadir (m)"], swir_gsd=f["SWIR GSD Nadir (m)"],
             tir_gsd=f["TIR GSD Nadir (m)"], swath_km=f["Swath Width (km)"], ms_bands=f["Total Bands (MS)"],
-            total_bands=f["Total Bands"], revisit_days=f["Revisit Time (days, < 20 ° onva)"],
+            total_bands=f["Total Bands"], revisit_days=f["Revisit Frequency (days, < 20 ° onva)"],
             ce90_m=f["Geolocation Accuracy (CE90, m)"], scanner=f["Scanner Type"],
             acquisition=f["Acquisition Strategy"], sheet_rows=", ".join(g.sheet_row.astype(str))))
     out = pd.DataFrame(rows)
@@ -652,7 +652,7 @@ def plot_completeness(df: pd.DataFrame, title: Optional[str] = None):
 # --------------------------------------------------------------------------
 # Revisit: how often a constellation can image a site, by latitude
 # --------------------------------------------------------------------------
-# The sheet's 'Revisit Time' mixes definitions (vendor figures at full agility, single-satellite repeat cycles), so
+# The sheet's 'Revisit Frequency' mixes definitions (vendor figures at full agility, single-satellite repeat cycles), so
 # revisit is simulated from the orbit instead: circular orbit with J2 node drift, a year of 2-minute steps, sites on 36
 # longitudes at each latitude. A pass counts when the site is within the satellite's reach (half the swath, plus the
 # agility for pointable satellites), within the view-angle cap, and the sun is high enough. Revisit = 1 / (passes per day),
@@ -671,6 +671,8 @@ ORBIT_INCLINATION = {
     ("Legion", "LG-6"): (45.0, "Maxar: mid-inclination orbit, 45°, 4 planes (Legion 3-6)"),
     ("ImageSat", "EROS-C3"): (139.3, "tracking data (NORAD 54880): retrograde, 139.3°"),
     ("ISS", "DESIS"): (51.6, "ISS orbit"),
+    ("Global", "Gen 2"): (42.0, "eoPortal: BlackSky drifting orbits, ~430 km, 42°"),
+    ("Global", "Gen 3"): (59.0, "launch reports: first Gen-3 at 470 km, 59° (a later one at 42°)"),
 }
 
 

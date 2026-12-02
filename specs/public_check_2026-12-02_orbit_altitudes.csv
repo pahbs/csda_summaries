@@ -1,0 +1,4 @@
+sheet_rows,sensors,column,field,current,proposed,source,source_url,note,change
+15,Global Gen 3,N,Orbit Altitude (km),(empty),470,launch provider,https://rocketlabcorp.com/missions/missions-launched/full-stream-ahead-2/,"Gen-3 satellites flown to ~470 km circular, mid-inclination (59° and 42° reported), not sun-synchronous; BlackSky's data sheet gives 450 km nominal",True
+18,Pelican Gen 2,N,Orbit Altitude (km),(empty),440,vendor page,https://support.planet.com/hc/en-us/articles/32188954235805,"Planet Pelican specifications: 350-450 km operating range, 440 km reference altitude; tracked Pelicans ~440-500 km",True
+20,Pelican Gen 1,N,Orbit Altitude (km),(empty),440,vendor page,https://support.planet.com/hc/en-us/articles/32188954235805,"Planet Pelican specifications (no separate Gen 1 figure): 350-450 km operating range, 440 km reference altitude; Pelican-1 now tracked at ~378 km",True

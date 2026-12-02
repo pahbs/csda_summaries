@@ -1087,7 +1087,7 @@ function init() {
     chips('#rv-sort', LATS.map(([k], j) => [j, k + '°']), k => RV.sort === k, k => RV.sort = k);
     chips('#rv-group', [['', 'None'], ['sector', 'Sector'], ['affiliation', 'Data owner']], k => RV.group === k, k => RV.group = k);
     $('#rv-note').innerHTML = `Average time between chances to image a site, from each constellation's orbit, swath and pointing (not the database's ` +
-      `<i>Revisit Time</i>, which mixes definitions). One row per constellation, current satellites only; shape = latitude, color = <i>Color by</i>. ` +
+      `<i>Revisit Frequency</i>, which mixes definitions). One row per constellation, current satellites only; shape = latitude, color = <i>Color by</i>. ` +
       `Values below 1 day mean more than one chance per day. Hover a row for the inputs.`;
     $('#rv-method').innerHTML = `Revisit is estimated by simulating each constellation's orbits for a year and counting how often each satellite can image a set of test sites.<ul>` +
       `<li><b>Orbits</b>: each satellite flies a circular orbit at its altitude in the database. The orbit plane slowly turns over the year because ` +

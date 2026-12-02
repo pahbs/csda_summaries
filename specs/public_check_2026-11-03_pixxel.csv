@@ -14,7 +14,7 @@ sheet_rows,sensors,column,field,current,proposed,source,source_url,note,change
 86-88,"Firefly FF01, Firefly FF02, Firefly FF03",M,Orbit Type,(empty),Sun-synchronous,CSDA vendor page,https://science.nasa.gov/earth-science/csda/csda-vendor-pixxel/,"SSO, 97.65° inclination",True
 86-88,"Firefly FF01, Firefly FF02, Firefly FF03",N,Orbit Altitude (km),(empty),590,CSDA vendor page,https://science.nasa.gov/earth-science/csda/csda-vendor-pixxel/,Pixxel docs: 589 km,True
 86-88,"Firefly FF01, Firefly FF02, Firefly FF03",O,Orbit Period (min),(empty),96.5,computed,,from the altitude (circular orbit),True
-86-88,"Firefly FF01, Firefly FF02, Firefly FF03",P,"Revisit Time (days, < 20 ° onva)",(empty),1-2,CSDA vendor page,https://science.nasa.gov/earth-science/csda/csda-vendor-pixxel/,'1 - 2 days (based on latitude)'; view angle not stated,True
+86-88,"Firefly FF01, Firefly FF02, Firefly FF03",P,"Revisit Frequency (days, < 20 ° onva)",(empty),1-2,CSDA vendor page,https://science.nasa.gov/earth-science/csda/csda-vendor-pixxel/,'1 - 2 days (based on latitude)'; view angle not stated,True
 86-88,"Firefly FF01, Firefly FF02, Firefly FF03",Q,Swath Width (km),(empty),40,CSDA vendor page,https://science.nasa.gov/earth-science/csda/csda-vendor-pixxel/,Pixxel docs: 38 km,True
 86-88,"Firefly FF01, Firefly FF02, Firefly FF03",T,Scanner Type,(empty),Pushbroom,CSDA vendor page,https://science.nasa.gov/earth-science/csda/csda-vendor-pixxel/,'Pushbroom Line Scanning Array',True
 86-88,"Firefly FF01, Firefly FF02, Firefly FF03",U,Acquisition Strategy,(empty),Tasking,CSDA vendor page,https://science.nasa.gov/earth-science/csda/csda-vendor-pixxel/,requests go through the CSDA tasking request form,True

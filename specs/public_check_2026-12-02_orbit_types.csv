@@ -1,0 +1,6 @@
+sheet_rows,sensors,column,field,current,proposed,source,source_url,note,change
+15,Global Gen 3,M,Orbit Type,Sun-synchronous,mid-inclination LEO,launch reports,https://spaceflightnow.com/2025/02/18/rocket-lab-to-launch-blacksky-gen-3-satellite-on-60th-electron-flight/,"first Gen-3: 470 km circular at 59°; second: mid-inclination 470 km (Rocket Lab); third: 468 x 477 km at 42° (Space Force catalog, Spaceflight Now 2025-11-27)",True
+14,Global Gen 2,M,Orbit Type,Sun-synchronous,mid-inclination LEO,secondary,https://www.eoportal.org/satellite-missions/blacksky-constellation,"eoPortal (the row's reference): drifting orbits ~430 km, 42° inclination; Rocket Lab Gen-2 launches to 430 km circular",True
+15,Global Gen 3,O,Orbit Period (min),(empty),~94,computed,,"circular orbit at 470 km: 94.0 min",True
+18,Pelican Gen 2,O,Orbit Period (min),(empty),~93,computed,,"circular orbit at 440 km: 93.4 min",True
+20,Pelican Gen 1,O,Orbit Period (min),(empty),~93,computed,,"circular orbit at 440 km: 93.4 min",True
