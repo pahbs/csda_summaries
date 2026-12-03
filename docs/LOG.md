@@ -31,6 +31,7 @@ area). Committed work: see `git log`; this log also covers uncommitted work, dec
 
 ## Recent activity (all areas)
 
+- 2026-12-03 · [6] RSR database: ASTER and EO-1 ALI (USGS Spectral Characteristics Viewer), ECOSTRESS (JPL SRF), and EMIT, Hyperion, PRISMA (modeled from NASA/USGS/ASI band centers and FWHM) added to both `csda_rsr_curve_data.csv` copies (`rsr/added/build_civil_rsr.py`; backups `*_pre_civil_2026-12-03.csv`); Spectral Response tab has their panels.
 - 2026-12-03 · [7] Vendor Specs sheet: civil sensors EMIT, ECOSTRESS (PHyTIR), ASTER, EO-1 Hyperion and ALI, and PRISMA added (rows 94-99, batch `specs/public_check_2026-12-03_civil.csv`, edits 368-556); ISS inclination set for EMIT and ECOSTRESS; dashboard rebuilt (98 sensors). Spectral tab: band center tables removed; hyperspectral bands colored by region.
 - 2026-12-03 · [6] RSR database: Sentinel-2A and -2B added (Pyspectral v1.6.1); only 2C had been in it (`civil/sentinel2_abc_RSR.csv` holds 2C only), and 2C's RedEdge3 and Water Vapor bands (and Cirrus in one copy) were filled in. Terra MODIS marked Retired, end 2026-12-01 (Earthdata alert).
 - 2026-12-03 · [6] RSR database: PACE OCI added (NASA RSR v1.1.1, flight unit: 282 hyperspectral + 9 SWIR bands) to both `csda_rsr_curve_data.csv` copies; Spectral Response tab has a PACE panel. PACE OCI also added to the Vendor Specs sheet (row 93).

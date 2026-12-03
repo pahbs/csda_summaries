@@ -1331,7 +1331,8 @@ RSR_GROUPS = {   # dashboard constellation groups each RSR panel belongs to, so 
     "Aleph-1": [f"Satellogic Mark {m}" for m in ("I", "II", "III", "IV", "V")], "GeoEye": ["GeoEye-1"], "Legion": ["Legion"],
     "QuickBird": ["QuickBird"], "WV2": ["WorldView-2"], "WV3": ["WorldView-3"], "MODIS": ["MODIS"], "VIIRS": ["VIIRS"],
     "Sentinel-3": ["Sentinel-3"], "Landsat 5": ["Landsat 5"], "Landsat 7": ["Landsat 7"], "Tanager": ["Tanager"],
-    "Firefly": ["Pixxel Firefly"], "VanZyl": ["Hydrosat VanZyl"], "PACE": ["PACE"]}
+    "Firefly": ["Pixxel Firefly"], "VanZyl": ["Hydrosat VanZyl"], "PACE": ["PACE"],
+    "ASTER": ["ASTER"], "ALI": ["ALI"], "ECOSTRESS": ["ECOSTRESS"], "EMIT": ["EMIT"], "Hyperion": ["Hyperion"], "PRISMA": ["PRISMA"]}
 
 
 def rsr_curves(path: str = RSR_CSV) -> Optional[dict]:
