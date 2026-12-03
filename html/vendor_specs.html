@@ -1106,8 +1106,10 @@ function init() {
       `<b>Assumptions, most significant first</b>. Throughout, orbits are circular around a spherical Earth: a close approximation, not exact.<ol>` +
       `<li><b>No cloud, competing orders or imaging limits</b>: every pass counts as a chance to image. Cloud, other customers' orders, and how long ` +
       `an instrument can image per orbit all remove chances, often most of them, so real revisit of a clear image is longer.</li>` +
-      `<li><b>Satellites evenly spread</b>: a constellation's satellites are taken as evenly spaced around their orbits, so their passes add up neatly. ` +
-      `Real constellations are often uneven, especially while satellites are being launched or replaced, which can bunch passes together.</li>` +
+      `<li><b>Satellites evenly spread on one track</b>: satellites at the same altitude and inclination are taken to share one orbit, evenly spaced around it, ` +
+      `so they pass over nearly the same ground one after another. Constellations outside sun-synchronous orbits often spread their satellites over several ` +
+      `orbit planes instead (Legion 3–6 fly in 4), and real constellations are often uneven while satellites are launched or replaced, which groups passes together. ` +
+      `Either way the whole-year mean revisit stays within a few percent; the longest wait between chances changes (see the explorer below).</li>` +
       `<li><b>Pointing where the database has none</b>: wide-swath monitoring missions (Landsat, Sentinel, MODIS, VIIRS…) are taken to look straight down; ` +
       `tasked satellites are assumed able to point to ${D.revisit.cap_deg}°, so they appear in the ≤ ${D.revisit.cap_deg}° view only.</li>` +
       `<li><b>Inclination</b>: the database has no inclination column. Sun-synchronous orbits are worked out from the altitude (crossing the equator ` +
@@ -1144,17 +1146,18 @@ const OX = (() => {
   // per longitude, the time (days since 1 Jan), off-nadir (deg) and sun elevation (deg) at closest approach.
   const tracks = new Map();
   function track(sh, day0, ndays, step) {   // per time step: the satellite's angle along its orbit, and the Earth's turn under the orbit
-    const key = [sh.alt, sh.incl, sh.sso, sh.ltdn, day0, ndays, step].join('|');
+    const key = [sh.alt, sh.incl, sh.sso, sh.ltdn, sh.dO || 0, day0, ndays, step].join('|');
     if (tracks.has(key)) return tracks.get(key);
     const a = R + sh.alt, i = sh.incl * RAD, ci = Math.cos(i), n0 = Math.sqrt(MU / a ** 3);
     const n = n0 * (1 + 1.5 * J2 * (R / a) ** 2 * (4 * ci * ci - 1));   // along-orbit rate with the Earth's bulge: ground tracks repeat as they should
     const [lam0, eps0] = sun(D0), ra0 = Math.atan2(Math.cos(eps0) * Math.sin(lam0), Math.cos(lam0));
-    const rate = -1.5 * n0 * J2 * (R / a) ** 2 * ci, raan0 = sh.sso ? ra0 + sh.ltdn * 15 * RAD : 0, g0 = (280.46061837 + 360.98564736629 * D0) * RAD;
+    const rate = -1.5 * n0 * J2 * (R / a) ** 2 * ci, raan0 = (sh.sso ? ra0 + sh.ltdn * 15 * RAD : 0) + (sh.dO || 0), g0 = (280.46061837 + 360.98564736629 * D0) * RAD;
     const t0 = (day0 - 1) * 86400, N = Math.ceil(ndays * 86400 / step) + 1;
     const su = new Float64Array(N), cu = new Float64Array(N), sg = new Float64Array(N), cg = new Float64Array(N);
     for (let k = 0; k < N; k++) { const t = t0 + k * step, u = n * t, g = g0 + WE * t - raan0 - rate * t;
       su[k] = Math.sin(u); cu[k] = Math.cos(u); sg[k] = Math.sin(g); cg[k] = Math.cos(g); }
     const tr = {su, cu, sg, cg, N, t0, g0, horizon: Math.acos(R / a), ci, si: Math.sin(i)};
+    if (sh.dO) return tr;   // one of several orbit planes: not kept (a year of steps is ~8 MB)
     if (tracks.size > 40) tracks.clear();
     tracks.set(key, tr);
     return tr;
@@ -1187,14 +1190,19 @@ const OX = (() => {
       return out;
     });
   }
-  // Mean revisit (days) as the page computes it: one satellite per shell simulated, passes x satellites, averaged over longitudes
+  // Mean revisit (days) as the page computes it: one satellite per shell simulated, passes x satellites, averaged over longitudes.
+  // sh.multi: the satellites each in their own orbit plane, the planes evenly spread (up to 24 simulated)
   function meanRevisit(shells, o) {
     let perDay = 0;
     for (const sh of shells) {
       const lim = limit(sh, o); if (lim == null) return null;
-      const lons = Array.from({length: o.nLon}, (_, j) => j * 360 / o.nLon), p = passes(sh, o.lat, lons, o.day0, o.ndays);
-      let k = 0; for (const l of p) for (const [, off, s] of l) if (off <= lim && s >= o.sunMin) k++;
-      perDay += sh.n * k / (o.nLon * o.ndays);
+      const lons = Array.from({length: o.nLon}, (_, j) => j * 360 / o.nLon), m = sh.multi ? Math.max(1, Math.min(Math.round(sh.n), 24)) : 1;
+      let k = 0;
+      for (let j = 0; j < m; j++) {
+        const p = passes(j ? {...sh, dO: j * 2 * Math.PI / m} : sh, o.lat, lons, o.day0, o.ndays, j * 2 * Math.PI / m);
+        for (const l of p) for (const [, off, s] of l) if (off <= lim && s >= o.sunMin) k++;
+      }
+      perDay += sh.n * k / (m * o.nLon * o.ndays);
     }
     return perDay > 0 ? 1 / perDay : Infinity;
   }
@@ -1239,6 +1247,7 @@ const OX_LAND = "M97.1,81.5 97.0,81.8 95.0,79.9 94.9,80.4 94.3,80.1 94.1,79.1 96
       if (S.alt != null) { s.alt = S.alt; s.half = offNadir(S.alt, s.swathC); if (s.sso && S.incl == null) s.incl = ssoIncl(S.alt); }
       if (S.incl != null) { s.incl = S.incl; s.sso = false; }
       if (s.sso) s.ltdn = S.ltdn;
+      if (S.spacing === 'planes' && !s.sso) s.multi = true;   // one orbit plane per satellite, the planes evenly spread
       return s;
     });
   }
@@ -1248,8 +1257,12 @@ const OX_LAND = "M97.1,81.5 97.0,81.8 95.0,79.9 94.9,80.4 94.3,80.1 94.1,79.1 96
   const CTL = [
     ['clear', 'Clear sky on a pass', 'range', [10, 100, 5], v => `${v}%`, 'every pass clear (100%)',
      'The estimate counts every pass. Cloud removes many: at 50%, half the chances are lost and the mean wait doubles.'],
-    ['spacing', 'Satellites in an orbit', 'chips', [['even', 'Evenly spread'], ['bunch', 'Bunched']], null, 'evenly spread',
-     'Bunched satellites (just launched together, or replacements) pass one after another: the mean is the same, the longest wait grows.'],
+    ['spacing', 'Satellite spacing', 'chips', [['even', 'Evenly spread; single track'], ['planes', 'Evenly spread; multiple tracks'], ['bunch', 'Grouped']], null,
+     'evenly spread, one track per orbit',
+     'Single track: the satellites share one orbit, evenly spaced, so they pass over nearly the same ground one after another. ' +
+     'Multiple tracks: each satellite in its own orbit plane, the planes evenly spread around the Earth (orbits that are not sun-synchronous only): ' +
+     'the passes spread over the times of day, so the count stays nearer the mean all year. Grouped (just launched together, or replacements): ' +
+     'they pass within minutes of each other. The whole-year mean stays about the same; the longest wait changes.'],
     ['incl', 'Inclination', 'range', [0, 180, 0.5], v => `${(+v).toFixed(1)}°`, 'listed / sun-synchronous',
      'The tilt of the orbit. A site further from the equator than the inclination (plus how far the satellites can point) is never passed over.'],
     ['ltdn', 'Equator crossing (local time)', 'range', [6, 18, 0.25], hhmm, '10:30 for sun-synchronous orbits',
@@ -1316,12 +1329,12 @@ const OX_LAND = "M97.1,81.5 97.0,81.8 95.0,79.9 94.9,80.4 94.3,80.1 94.1,79.1 96
       const lim = limit(sh, o); if (lim == null) return null;
       const n = Math.round(sh.n);
       for (let k = 0; k < n; k++) {
-        const u0 = (changed && S.spacing === 'bunch' ? k * 3 : k * 360 / n) * RAD;
-        for (const [t, off, s] of passes(sh, S.lat, [SITE_LON], d0, DAYS, u0)[0]) if (off <= lim) s >= sunMin ? out.push({t: t - d0 + 1, off, s}) : dark++;
+        const u0 = (changed && S.spacing === 'bunch' ? k * 3 : k * 360 / n) * RAD, s1 = sh.multi && k ? {...sh, dO: k * 2 * Math.PI / n} : sh;
+        for (const [t, off, s] of passes(s1, S.lat, [SITE_LON], d0, DAYS, u0)[0]) if (off <= lim) s >= sunMin ? out.push({t: t - d0 + 1, off, s}) : dark++;
       }
     }
     out.sort((a, b) => a.t - b.t);
-    // passes within an hour of each other are one chance: the same clouds, the same light (bunched satellites)
+    // passes within an hour of each other are one chance: the same clouds, the same light (satellites close together)
     const ch = [];
     for (const p of out) { const c = ch[ch.length - 1]; c && p.t - c.t < 1 / 24 ? c.k++ : ch.push({...p, k: 1}); }
     ch.forEach((c, i) => { c.kept = !changed || frac(Math.sin((i + 1) * 12.9898 + S.lat) * 43758.5453) < S.clear / 100; });
@@ -1355,6 +1368,8 @@ const OX_LAND = "M97.1,81.5 97.0,81.8 95.0,79.9 94.9,80.4 94.3,80.1 94.1,79.1 96
     const sh = shells(ch), top = Math.max(...sh.map(o => (o.incl > 90 ? 180 - o.incl : o.incl) + (limit(o, {view: S.view, cap: CAP}) == null ? 0 :
       central(o.alt, limit(o, {view: S.view, cap: CAP})) / RAD)));
     q('#ox-msg').textContent = ma == null ? `Not computed in this view: ${why.replace(/^[^:]*: /, '')}.` :
+      ch && S.spacing === 'planes' && sh.every(o => o.sso) ? `These orbits are sun-synchronous and stay on one track: a second plane would cross the ` +
+        `equator at another time of day (see Equator crossing).` :
       !isFinite(ch ? mc : ma) && top < S.lat ? `No pass reaches ${S.lat}°: at ${sh.map(o => o.incl.toFixed(1) + '°').join(' / ')} inclination, even pointing as far as it can, ` +
         `a satellite sees the Earth only to about ${top.toFixed(0)}° latitude.` :
       ta && !ta.raw && ta.dark ? `From ${stripDate()} the sun is below ${SUN}° on every pass at ${S.lat}°, so these ${DAYS} days have no chance; ` +
@@ -1411,13 +1426,14 @@ const OX_LAND = "M97.1,81.5 97.0,81.8 95.0,79.9 94.9,80.4 94.3,80.1 94.1,79.1 96
     const d0 = stripDay(S.mon), [lam, eps] = OX.sun(OX.D0 + d0 - 1), dir = [Math.cos(lam), Math.cos(eps) * Math.sin(lam), Math.sin(eps) * Math.sin(lam)];
     sun = {dir, ra: Math.atan2(dir[1], dir[0])};   // the sun on the strip's first day: the globe is lit as in that month
     const sunRa = sun.ra;
-    const mk = changed => shells(changed).map(sh => {
+    const mk = changed => shells(changed).flatMap(sh => {
       const a = R + sh.alt, n = Math.sqrt(OX.MU / a ** 3), rate = -1.5 * n * OX.J2 * (R / a) ** 2 * Math.cos(sh.incl * RAD);
       const raan = sh.sso ? sunRa + sh.ltdn * 15 * RAD : rate * (d0 - 1) * 86400, i = sh.incl * RAD;
-      const P = [Math.cos(raan), Math.sin(raan), 0], Q = [-Math.cos(i) * Math.sin(raan), Math.cos(i) * Math.cos(raan), Math.sin(i)];
-      const lim = limit(sh, {view: S.view, cap: CAP}), k = Math.min(Math.round(sh.n), 60);
+      const lim = limit(sh, {view: S.view, cap: CAP}), k = Math.min(Math.round(sh.n), 60), reach = lim == null ? null : central(sh.alt, lim);
+      const orbit = (dO, u0) => { const O = raan + dO;
+        return {r: a / R, n, P: [Math.cos(O), Math.sin(O), 0], Q: [-Math.cos(i) * Math.sin(O), Math.cos(i) * Math.cos(O), Math.sin(i)], u0, reach}; };
       const u0 = [...Array(k)].map((_, j) => (changed && S.spacing === 'bunch' ? j * 3 : j * 360 / k) * RAD);
-      return {r: a / R, n, P, Q, u0, reach: lim == null ? null : central(sh.alt, lim)};
+      return sh.multi ? u0.map((u, j) => orbit(j * 2 * Math.PI / k, [u])) : [orbit(0, u0)];
     });
     orbits = {a: mk(false), c: isChanged() ? mk(true) : []};
   }
