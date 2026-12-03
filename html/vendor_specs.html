@@ -115,8 +115,6 @@ h2 .wip { margin-left: 8px; vertical-align: 2px; white-space: nowrap; }
 #rs-key .sw, #rst-key .sw { width: 13px; height: 13px; border-radius: 2px; }
 #rs-key button[aria-pressed="true"], #rst-key button[aria-pressed="true"] { text-decoration: none; font-weight: 400; }
 #rs-key button[aria-pressed="false"], #rst-key button[aria-pressed="false"] { opacity: .35; }
-#rs-tbl th.n, #rst-tbl th.n { text-align: right; }
-#rs-tbl th, #rst-tbl th { cursor: default; }
 @media (max-width: 760px) { .rs-grid { grid-template-columns: minmax(0, 1fr); } #rs-key, #rst-key { flex-direction: row; flex-wrap: wrap; } }
 .fm-grid { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 12px; margin: 6px 0 8px; }
 #foot-map { height: 560px; border: 1px solid var(--grid); border-radius: 8px; isolation: isolate; }
@@ -245,14 +243,9 @@ table.ox-res { border-collapse: collapse; font-size: 12.5px; margin: 10px 0 2px;
     <div class="note" id="rs-left"></div>
     <div class="note">MODIS, VIIRS and Sentinel-3 curves: Pyspectral RSR data v1.6.1 (<a href="https://zenodo.org/records/19373017" target="_blank" rel="noopener">Zenodo</a>, CC-BY-4.0),
       detectors averaged. Landsat 5 and 7: <a href="https://git.gfz-potsdam.de/geomultisens/pyrsr" target="_blank" rel="noopener">GFZ pyrsr</a> (Apache-2.0).
-      Hydrosat VanZyl-1 and VanZyl-2: curves provided by Hydrosat (Nov 2026).</div>
-  </section>
-
-  <section class="card" aria-labelledby="h-rsr-table">
-    <h2 id="h-rsr-table">Band centers and widths</h2>
-    <div class="note">For the constellations and bands shown above. Center = response-weighted mean wavelength, ignoring response below 5% of the peak; FWHM = width at half the peak response. Where a
-      constellation has several sensors, the center is a range and the FWHM a median. Modeled hyperspectral bands are not listed.</div>
-    <div class="scroll"><table class="data" id="rs-tbl"></table></div>
+      Hydrosat VanZyl-1 and VanZyl-2: curves provided by Hydrosat (Nov 2026). Sentinel-2A, 2B and 2C: Pyspectral v1.6.1 as above.
+      PACE OCI: NASA's measured flight-unit RSR v1.1.1 (<a href="https://www.earthdata.nasa.gov/data/platforms/space-based-platforms/pace/prelaunch-characterization-data" target="_blank" rel="noopener">Earthdata</a>);
+      bands below 340 nm keep broad low responses that NASA flags for further evaluation.</div>
   </section>
 
   <section class="card" aria-labelledby="h-rsr-tir">
@@ -270,12 +263,6 @@ table.ox-res { border-collapse: collapse; font-size: 12.5px; margin: 10px 0 2px;
     <div class="note" id="rst-left"></div>
     <div class="note">Landsat 8/9: thermal curves relabeled on 18 Nov 2026 (TIRS-1 = Landsat 8, TIRS-2 = Landsat 9; Landsat 9 wavelengths were 10× too small), checked against Pyspectral.
       Hydrosat: the VanZyl-2 thermal curves came as an exact copy of VanZyl-1's, to be confirmed with Hydrosat.</div>
-  </section>
-
-  <section class="card" aria-labelledby="h-rsr-tir-table">
-    <h2 id="h-rsr-tir-table">Thermal band centers and widths</h2>
-    <div class="note">For the constellations and bands shown in the thermal chart, in micrometres; computed as in the table above.</div>
-    <div class="scroll"><table class="data" id="rst-tbl"></table></div>
   </section>
   </div>
 
@@ -873,13 +860,6 @@ function drawRs(V) {
   hit.addEventListener('mouseleave', () => { cross.setAttribute('visibility', 'hidden'); mark.innerHTML = ''; hideTip(); });
   const n = all.filter(on).length;
   $(`#${V.id}-left`).textContent = panels.length ? V.left(panels.length, has.size, n) : 'No spectral response curves match the filters.';
-  const rows = new Map();
-  for (const c of all.filter(c => on(c) && !D.rsr.panels[c.p].modeled)) { const key = c.p + '|' + c.band; if (!rows.has(key)) rows.set(key, []); rows.get(key).push(c); }
-  const mid = a => { const s = [...a].sort((p, q) => p - q), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-  const line = [...rows.values()].map(cs => { const a = cs.map(c => c.center), lo = Math.min(...a), hi = Math.max(...a); return {p: D.rsr.panels[cs[0].p], order: cs[0].p, c: cs[0], n: cs.length,
-    ctr: lo === hi ? u.wx(lo) : u.span(lo, hi), at: lo, fwhm: mid(cs.map(c => c.fwhm))}; }).sort((a, b) => a.order - b.order || a.at - b.at);
-  $(`#${V.id}-tbl`).innerHTML = `<thead><tr><th>Constellation</th><th>Data owner</th><th>Band</th><th class="n">Sensors</th><th class="n">Center (${u.unit})</th><th class="n">FWHM (${u.unit})</th></tr></thead><tbody>` +
-    line.map(x => `<tr><td>${esc(x.p.name)}</td><td>${esc(x.p.owner)}</td><td><span class="sw" style="background:${V.colors[x.c.group]}"></span> ${esc(x.c.band)}</td><td class="n">${x.n}</td><td class="n">${x.ctr}</td><td class="n">${u.wx(x.fwhm)}</td></tr>`).join('') + '</tbody>';
 }
 function rsKey(V = RS_VIEWS.opt) {
   const groups = Object.keys(V.colors).filter(g => V.list().some(c => c.group === g)), key = $(`#${V.id}-key`); key.innerHTML = '';
