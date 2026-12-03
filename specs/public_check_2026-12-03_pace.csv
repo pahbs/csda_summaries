@@ -1,0 +1,29 @@
+sheet_rows,sensors,column,field,current,proposed,source,source_url,note,change
+93,PACE OCI,A,Sensor Name,(empty),OCI,mission page,https://pace.oceansciences.org/,Ocean Color Instrument,True
+93,PACE OCI,B,Constellation/Platform,(empty),PACE,mission page,https://pace.oceansciences.org/,"Plankton, Aerosol, Cloud, ocean Ecosystem",True
+93,PACE OCI,C,Launch Date,(empty),2024-02-08,mission page,https://pace.oceansciences.org/,,True
+93,PACE OCI,F,Branded Name,(empty),PACE,mission page,https://pace.oceansciences.org/,,True
+93,PACE OCI,G,Reference,(empty),https://pace.oceansciences.org/,mission page,https://pace.oceansciences.org/,,True
+93,PACE OCI,H,Affiliation,(empty),US Agency,computed,,as for MODIS and VIIRS,True
+93,PACE OCI,I,Sector,(empty),Civil,computed,,,True
+93,PACE OCI,J,Mission Status,(empty),Operational,mission page,https://pace.oceansciences.org/,,True
+93,PACE OCI,K,Satellite Size Class,(empty),Large,computed,,follows from ~1700 kg,True
+93,PACE OCI,L,Weight Range (kg),(empty),~1700,mission page,https://pace.oceansciences.org/information_for_the_media.htm,"observatory, not to exceed 1700 kg with fuel",True
+93,PACE OCI,M,Orbit Type,(empty),Sun-synchronous,mission page,https://pace.oceansciences.org/,98° inclination,True
+93,PACE OCI,N,Orbit Altitude (km),(empty),677,mission page,https://pace.oceansciences.org/information_for_the_media.htm,676.5 km (NASA); the column's number format shows 677 (eoPortal: 677 km),True
+93,PACE OCI,O,Orbit Period (min),(empty),~98,computed,,circular orbit at 676.5 km,True
+93,PACE OCI,Q,Swath Width (km),(empty),2663,agency paper,https://ntrs.nasa.gov/api/citations/20230009869/downloads/OCI%20Imaging%20and%20Detection%20System%20Presentation%20for%20IGARSS2023.pdf,±56.6° cross-track view (eoPortal gives 2500 km),True
+93,PACE OCI,T,Scanner Type,(empty),Whiskbroom,agency paper,https://ntrs.nasa.gov/api/citations/20230009869/downloads/OCI%20Imaging%20and%20Detection%20System%20Presentation%20for%20IGARSS2023.pdf,"rotating telescope, cross-track scan",True
+93,PACE OCI,U,Acquisition Strategy,(empty),Monitoring,computed,,,True
+93,PACE OCI,V,n satellites,(empty),1,computed,,,True
+93,PACE OCI,W,assessment status,(empty),N/A,computed,,"withdrawn: the specs loader reads N/A as empty, so the cell is left empty",False
+93,PACE OCI,AA,MS GSD Nadir (m),(empty),1000,agency paper,https://ntrs.nasa.gov/api/citations/20230009869/downloads/OCI%20Imaging%20and%20Detection%20System%20Presentation%20for%20IGARSS2023.pdf,1 km2 at nadir (IOCCG gives 1.2 km),True
+93,PACE OCI,AB,SWIR GSD Nadir (m),(empty),1000,agency paper,https://ntrs.nasa.gov/api/citations/20230009869/downloads/OCI%20Imaging%20and%20Detection%20System%20Presentation%20for%20IGARSS2023.pdf,,True
+93,PACE OCI,AK,Stereo Capability,(empty),No,computed,,,True
+93,PACE OCI,AL,DEM Generation,(empty),No,computed,,,True
+93,PACE OCI,CF,Hypersp Min (µm),(empty),315,agency page,https://oceancolor.gsfc.nasa.gov/data/pace/characterization,"nm, as in the other hyperspectral rows; L1B blue bands from 314.9 nm",True
+93,PACE OCI,CG,Hypersp Max (µm),(empty),895,agency page,https://oceancolor.gsfc.nasa.gov/data/pace/characterization,nm; L1B red bands to 894.6 nm,True
+93,PACE OCI,CH,Spectral Resolution (µm),(empty),0.005,agency page,https://oceancolor.gsfc.nasa.gov/data/pace/characterization,"5 nm bandwidth, 2.5 nm steps",True
+93,PACE OCI,CI,Total Bands (MS),(empty),291,agency page,https://oceancolor.gsfc.nasa.gov/data/pace/characterization,119 blue + 163 red + 9 SWIR L1B bands,True
+93,PACE OCI,CJ,Total Bands,(empty),291,agency page,https://oceancolor.gsfc.nasa.gov/data/pace/characterization,,True
+93,PACE OCI,CK,Notes,(empty),"Ocean Color Instrument (OCI): hyperspectral 315-895 nm (L1B; below 340 nm reduced accuracy) at 5 nm bandwidth in 2.5 nm steps (119 blue + 163 red bands), plus 7 SWIR bands at 940, 1038, 1250, 1378, 1615, 2130 and 2260 nm, 1250 and 1615 in standard and high gain (9 SWIR bands): 291 L1B bands. Rotating telescope scanning ±56.6° cross-track (2663 km swath), tilted ±20° along track to avoid sun glint. Ground sample about 1 km at nadir (NASA; IOCCG gives 1.2 km). SSO, 98° inclination. Whole-swath global coverage every 1-2 days; Revisit Frequency left empty: no figure for <20°. Hypersp Min/Max entered in nm, as in the other hyperspectral rows. PACE also carries two polarimeters (SPEXone, HARP2), not listed here.",agency page,https://oceancolor.gsfc.nasa.gov/data/pace/characterization,,True
