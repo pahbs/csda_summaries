@@ -471,3 +471,165 @@ edit_id,date,batch,cell,sheet_row,label,column,field,before,after,source,source_
 554,2026-12-03,civil_2026-12-03,CI99,99,PRISMA HSI/PAN,CI,Total Bands (MS),(empty),239,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,66 VNIR + 173 SWIR (some sources: 240)
 555,2026-12-03,civil_2026-12-03,CJ99,99,PRISMA HSI/PAN,CJ,Total Bands,(empty),240,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,with pan
 556,2026-12-03,civil_2026-12-03,CK99,99,PRISMA HSI/PAN,CK,Notes,(empty),"Italian Space Agency hyperspectral mission: 239 bands (66 VNIR 400-1010 nm, 173 SWIR 920-2505 nm, 12 nm or finer; some sources count 240) at 30 m, plus a 5 m panchromatic band (400-700 nm); 30 km swath. SSO about 615-620 km, 10:30 descending node; revisit under 29 days, re-look under 7 days with pointing; acquisitions mostly on demand. Hypersp Min/Max entered in nm, as in the other hyperspectral rows. PRISMA Second Generation planned (about 2029).",secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,
+557,2026-12-03,band_types_2026-12-03,CY2,2,GHOSt GHOSt-3,CY,VNIR Bands,(empty),135,computed,,"472 bands over 400-2500 nm, ~10 nm FWHM (CSDA vendor page); split estimated from even spacing (400-1000 of 400-2500 nm); estimate: no published VNIR/SWIR split"
+558,2026-12-03,band_types_2026-12-03,CZ2,2,GHOSt GHOSt-3,CZ,SWIR Bands,(empty),337,computed,,"472 bands over 400-2500 nm, ~10 nm FWHM (CSDA vendor page); split estimated from even spacing (400-1000 of 400-2500 nm); estimate: no published VNIR/SWIR split"
+559,2026-12-03,band_types_2026-12-03,CY3,3,GHOSt GHOSt-4,CY,VNIR Bands,(empty),135,computed,,"472 bands over 400-2500 nm, ~10 nm FWHM (CSDA vendor page); split estimated from even spacing (400-1000 of 400-2500 nm); estimate: no published VNIR/SWIR split"
+560,2026-12-03,band_types_2026-12-03,CZ3,3,GHOSt GHOSt-4,CZ,SWIR Bands,(empty),337,computed,,"472 bands over 400-2500 nm, ~10 nm FWHM (CSDA vendor page); split estimated from even spacing (400-1000 of 400-2500 nm); estimate: no published VNIR/SWIR split"
+561,2026-12-03,band_types_2026-12-03,CY4,4,GHOSt GHOSt-5,CY,VNIR Bands,(empty),135,computed,,"472 bands over 400-2500 nm, ~10 nm FWHM (CSDA vendor page); split estimated from even spacing (400-1000 of 400-2500 nm); estimate: no published VNIR/SWIR split"
+562,2026-12-03,band_types_2026-12-03,CZ4,4,GHOSt GHOSt-5,CZ,SWIR Bands,(empty),337,computed,,"472 bands over 400-2500 nm, ~10 nm FWHM (CSDA vendor page); split estimated from even spacing (400-1000 of 400-2500 nm); estimate: no published VNIR/SWIR split"
+563,2026-12-03,band_types_2026-12-03,DA6,6,HotSat HotSat-1,DA,Thermal Bands,(empty),1,computed,,single MWIR thermal band; band count not confirmed
+564,2026-12-03,band_types_2026-12-03,DA7,7,HotSat HotSat-2,DA,Thermal Bands,(empty),1,computed,,single MWIR thermal band; band count not confirmed
+565,2026-12-03,band_types_2026-12-03,CY8,8,Aleph-1 Mark I,CY,VNIR Bands,(empty),4,computed,,RGB + NIR (sheet Total Bands (MS))
+566,2026-12-03,band_types_2026-12-03,CY9,9,Aleph-1 Mark II,CY,VNIR Bands,(empty),4,computed,,RGB + NIR (sheet Total Bands (MS))
+567,2026-12-03,band_types_2026-12-03,CY10,10,Aleph-1 Mark III,CY,VNIR Bands,(empty),4,computed,,RGB + NIR (sheet Total Bands (MS))
+568,2026-12-03,band_types_2026-12-03,CY11,11,Aleph-1 Mark IV,CY,VNIR Bands,(empty),4,computed,,RGB + NIR (sheet Total Bands (MS))
+569,2026-12-03,band_types_2026-12-03,CY12,12,Aleph-1 Mark V,CY,VNIR Bands,(empty),4,computed,,RGB + NIR (sheet Total Bands (MS))
+570,2026-12-03,band_types_2026-12-03,CY13,13,Global Gen 1,CY,VNIR Bands,(empty),4,computed,,sheet Total Bands (MS)
+571,2026-12-03,band_types_2026-12-03,CY14,14,Global Gen 2,CY,VNIR Bands,(empty),4,computed,,sheet Total Bands (MS)
+572,2026-12-03,band_types_2026-12-03,CY15,15,Global Gen 3,CY,VNIR Bands,(empty),3,computed,,"sheet: 3 VNIR band columns + a 910-1700 nm band, SWIR GSD 1.2 m; per the sheet: Gen-3 SWIR band"
+573,2026-12-03,band_types_2026-12-03,CZ15,15,Global Gen 3,CZ,SWIR Bands,(empty),1,computed,,"sheet: 3 VNIR band columns + a 910-1700 nm band, SWIR GSD 1.2 m; per the sheet: Gen-3 SWIR band"
+574,2026-12-03,band_types_2026-12-03,CY16,16,SkySat C2,CY,VNIR Bands,(empty),4,computed,,"B, G, R, NIR; the sheet's 5 counts pan"
+575,2026-12-03,band_types_2026-12-03,CY17,17,SkySat C1,CY,VNIR Bands,(empty),4,computed,,"B, G, R, NIR; the sheet's 5 counts pan"
+576,2026-12-03,band_types_2026-12-03,CY18,18,Pelican Gen 2,CY,VNIR Bands,(empty),6,computed,,6 band columns; the sheet's 7 counts pan
+577,2026-12-03,band_types_2026-12-03,CY19,19,SkySat A/B,CY,VNIR Bands,(empty),4,computed,,"B, G, R, NIR; the sheet's 5 counts pan"
+578,2026-12-03,band_types_2026-12-03,CY20,20,Pelican Gen 1,CY,VNIR Bands,(empty),6,computed,,6 band columns; the sheet's 7 counts pan
+579,2026-12-03,band_types_2026-12-03,CY25,25,ImageSat EROS-C3,CY,VNIR Bands,(empty),4,computed,,"B, G, R, NIR; the sheet's 5 counts pan"
+580,2026-12-03,band_types_2026-12-03,CY29,29,IKONOS OSA,CY,VNIR Bands,(empty),4,computed,,"B, G, R, NIR"
+581,2026-12-03,band_types_2026-12-03,CY30,30,WorldView WV-3,CY,VNIR Bands,(empty),8,computed,,8 VNIR + 8 SWIR (CAVIS not counted); the sheet's 17 counts pan
+582,2026-12-03,band_types_2026-12-03,CZ30,30,WorldView WV-3,CZ,SWIR Bands,(empty),8,computed,,8 VNIR + 8 SWIR (CAVIS not counted); the sheet's 17 counts pan
+583,2026-12-03,band_types_2026-12-03,CY31,31,WorldView WV-4,CY,VNIR Bands,(empty),4,computed,,"B, G, R, NIR"
+584,2026-12-03,band_types_2026-12-03,CY32,32,GeoEye-1 GIS,CY,VNIR Bands,(empty),4,computed,,"B, G, R, NIR"
+585,2026-12-03,band_types_2026-12-03,CY33,33,WorldView WV-2,CY,VNIR Bands,(empty),8,computed,,
+586,2026-12-03,band_types_2026-12-03,CY34,34,QuickBird QB-2,CY,VNIR Bands,(empty),4,computed,,"B, G, R, NIR"
+587,2026-12-03,band_types_2026-12-03,CY36,36,Legion LG-1,CY,VNIR Bands,(empty),8,computed,,
+588,2026-12-03,band_types_2026-12-03,CY37,37,Legion LG-2,CY,VNIR Bands,(empty),8,computed,,
+589,2026-12-03,band_types_2026-12-03,CY38,38,Legion LG-3,CY,VNIR Bands,(empty),8,computed,,
+590,2026-12-03,band_types_2026-12-03,CY39,39,Legion LG-4,CY,VNIR Bands,(empty),8,computed,,
+591,2026-12-03,band_types_2026-12-03,CY40,40,Legion LG-5,CY,VNIR Bands,(empty),8,computed,,
+592,2026-12-03,band_types_2026-12-03,CY41,41,Legion LG-6,CY,VNIR Bands,(empty),8,computed,,
+593,2026-12-03,band_types_2026-12-03,CY42,42,PleiadesNeo PNEO3,CY,VNIR Bands,(empty),6,computed,,
+594,2026-12-03,band_types_2026-12-03,CY43,43,PleiadesNeo PNEO4,CY,VNIR Bands,(empty),6,computed,,
+595,2026-12-03,band_types_2026-12-03,CY44,44,Pleiades PHR1A,CY,VNIR Bands,(empty),4,computed,,
+596,2026-12-03,band_types_2026-12-03,CY45,45,Pleiades PHR1B,CY,VNIR Bands,(empty),4,computed,,
+597,2026-12-03,band_types_2026-12-03,CY46,46,ISS DESIS,CY,VNIR Bands,(empty),235,computed,,VNIR hyperspectral 400-1000 nm
+598,2026-12-03,band_types_2026-12-03,CY47,47,RapidEye 1-5,CY,VNIR Bands,(empty),5,computed,,
+599,2026-12-03,band_types_2026-12-03,CY48,48,PlanetScope Dove-Classic,CY,VNIR Bands,(empty),4,computed,,
+600,2026-12-03,band_types_2026-12-03,CY49,49,PlanetScope Dove-R,CY,VNIR Bands,(empty),4,computed,,
+601,2026-12-03,band_types_2026-12-03,CY50,50,PlanetScope SuperDove,CY,VNIR Bands,(empty),8,computed,,
+602,2026-12-03,band_types_2026-12-03,CY51,51,Tanager Tanager-1,CY,VNIR Bands,(empty),125,computed,,"band centers of the delivered Tanager bands (RSR database): 125 below 1000 nm, 301 above"
+603,2026-12-03,band_types_2026-12-03,CZ51,51,Tanager Tanager-1,CZ,SWIR Bands,(empty),301,computed,,"band centers of the delivered Tanager bands (RSR database): 125 below 1000 nm, 301 above"
+604,2026-12-03,band_types_2026-12-03,CY52,52,Firefly FF01,CY,VNIR Bands,(empty),135,computed,,470-900 nm
+605,2026-12-03,band_types_2026-12-03,CY53,53,Firefly FF02,CY,VNIR Bands,(empty),135,computed,,470-900 nm
+606,2026-12-03,band_types_2026-12-03,CY54,54,Firefly FF03,CY,VNIR Bands,(empty),135,computed,,470-900 nm
+607,2026-12-03,band_types_2026-12-03,CY55,55,Hyperfield Hyperfield-1A,CY,VNIR Bands,(empty),22,computed,,475-950 nm
+608,2026-12-03,band_types_2026-12-03,CY56,56,Hyperfield Hyperfield-1B,CY,VNIR Bands,(empty),22,computed,,475-950 nm
+609,2026-12-03,band_types_2026-12-03,DA57,57,FOREST-1 SAFIRE-2,DA,Thermal Bands,(empty),2,computed,,MWIR + LWIR (sheet TIR columns)
+610,2026-12-03,band_types_2026-12-03,DA58,58,FOREST-2 SAFIRE-2,DA,Thermal Bands,(empty),2,computed,,MWIR + LWIR (sheet TIR columns)
+611,2026-12-03,band_types_2026-12-03,DA59,59,OTC-P1 SAFIRE-2,DA,Thermal Bands,(empty),2,computed,,same SAFIRE-2 instrument as FOREST-1/2; row has no band data
+612,2026-12-03,band_types_2026-12-03,CY60,60,SPOT SPOT6,CY,VNIR Bands,(empty),4,computed,,
+613,2026-12-03,band_types_2026-12-03,CY61,61,SPOT SPOT7,CY,VNIR Bands,(empty),4,computed,,
+614,2026-12-03,band_types_2026-12-03,CY62,62,HydroSat VanZyl-1,CY,VNIR Bands,(empty),7,computed,,VIRI 7 + pan; LIRI 2 (Hydrosat RSR files)
+615,2026-12-03,band_types_2026-12-03,DA62,62,HydroSat VanZyl-1,DA,Thermal Bands,(empty),2,computed,,VIRI 7 + pan; LIRI 2 (Hydrosat RSR files)
+616,2026-12-03,band_types_2026-12-03,CY63,63,HydroSat VanZyl-2,CY,VNIR Bands,(empty),7,computed,,VIRI 7 + pan; LIRI 2 (Hydrosat RSR files)
+617,2026-12-03,band_types_2026-12-03,DA63,63,HydroSat VanZyl-2,DA,Thermal Bands,(empty),2,computed,,VIRI 7 + pan; LIRI 2 (Hydrosat RSR files)
+618,2026-12-03,band_types_2026-12-03,DA64,64,HotSat HotSat-3,DA,Thermal Bands,(empty),1,computed,,single MWIR thermal band; band count not confirmed
+619,2026-12-03,band_types_2026-12-03,CY65,65,EDC EDC,CY,VNIR Bands,(empty),11,computed,,"EarthDaily docs: 11 VNIR (5 m), 6 SWIR (95 m), 5 TIR (120 m)"
+620,2026-12-03,band_types_2026-12-03,CZ65,65,EDC EDC,CZ,SWIR Bands,(empty),6,computed,,"EarthDaily docs: 11 VNIR (5 m), 6 SWIR (95 m), 5 TIR (120 m)"
+621,2026-12-03,band_types_2026-12-03,DA65,65,EDC EDC,DA,Thermal Bands,(empty),5,computed,,"EarthDaily docs: 11 VNIR (5 m), 6 SWIR (95 m), 5 TIR (120 m)"
+622,2026-12-03,band_types_2026-12-03,CY66,66,ALOS AVNIR-2,CY,VNIR Bands,(empty),4,computed,,
+623,2026-12-03,band_types_2026-12-03,CY67,67,ALOS-3 OLIS,CY,VNIR Bands,(empty),4,computed,,sheet Total Bands (MS)
+624,2026-12-03,band_types_2026-12-03,CY68,68,Landsat 5 (TM),CY,VNIR Bands,(empty),4,computed,,"TM bands 1-4, 5 and 7, 6"
+625,2026-12-03,band_types_2026-12-03,CZ68,68,Landsat 5 (TM),CZ,SWIR Bands,(empty),2,computed,,"TM bands 1-4, 5 and 7, 6"
+626,2026-12-03,band_types_2026-12-03,DA68,68,Landsat 5 (TM),DA,Thermal Bands,(empty),1,computed,,"TM bands 1-4, 5 and 7, 6"
+627,2026-12-03,band_types_2026-12-03,CY69,69,Landsat 7 (ETM+),CY,VNIR Bands,(empty),4,computed,,"ETM+ bands 1-4, 5 and 7, 6 (pan not counted)"
+628,2026-12-03,band_types_2026-12-03,CZ69,69,Landsat 7 (ETM+),CZ,SWIR Bands,(empty),2,computed,,"ETM+ bands 1-4, 5 and 7, 6 (pan not counted)"
+629,2026-12-03,band_types_2026-12-03,DA69,69,Landsat 7 (ETM+),DA,Thermal Bands,(empty),1,computed,,"ETM+ bands 1-4, 5 and 7, 6 (pan not counted)"
+630,2026-12-03,band_types_2026-12-03,CY70,70,Landsat 9 (OLI-2/TIRS-2),CY,VNIR Bands,(empty),5,computed,,"OLI coastal, B, G, R, NIR; SWIR1, SWIR2, cirrus; TIRS 10, 11 (pan not counted)"
+631,2026-12-03,band_types_2026-12-03,CZ70,70,Landsat 9 (OLI-2/TIRS-2),CZ,SWIR Bands,(empty),3,computed,,"OLI coastal, B, G, R, NIR; SWIR1, SWIR2, cirrus; TIRS 10, 11 (pan not counted)"
+632,2026-12-03,band_types_2026-12-03,DA70,70,Landsat 9 (OLI-2/TIRS-2),DA,Thermal Bands,(empty),2,computed,,"OLI coastal, B, G, R, NIR; SWIR1, SWIR2, cirrus; TIRS 10, 11 (pan not counted)"
+633,2026-12-03,band_types_2026-12-03,CY71,71,Landsat 8 (OLI/TIRS),CY,VNIR Bands,(empty),5,computed,,"OLI coastal, B, G, R, NIR; SWIR1, SWIR2, cirrus; TIRS 10, 11 (pan not counted)"
+634,2026-12-03,band_types_2026-12-03,CZ71,71,Landsat 8 (OLI/TIRS),CZ,SWIR Bands,(empty),3,computed,,"OLI coastal, B, G, R, NIR; SWIR1, SWIR2, cirrus; TIRS 10, 11 (pan not counted)"
+635,2026-12-03,band_types_2026-12-03,DA71,71,Landsat 8 (OLI/TIRS),DA,Thermal Bands,(empty),2,computed,,"OLI coastal, B, G, R, NIR; SWIR1, SWIR2, cirrus; TIRS 10, 11 (pan not counted)"
+636,2026-12-03,band_types_2026-12-03,CY72,72,Sentinel 2A (MSI),CY,VNIR Bands,(empty),10,computed,,B1-B9 incl. B8A; B10-B12
+637,2026-12-03,band_types_2026-12-03,CZ72,72,Sentinel 2A (MSI),CZ,SWIR Bands,(empty),3,computed,,B1-B9 incl. B8A; B10-B12
+638,2026-12-03,band_types_2026-12-03,CY73,73,Sentinel 2B (MSI),CY,VNIR Bands,(empty),10,computed,,B1-B9 incl. B8A; B10-B12
+639,2026-12-03,band_types_2026-12-03,CZ73,73,Sentinel 2B (MSI),CZ,SWIR Bands,(empty),3,computed,,B1-B9 incl. B8A; B10-B12
+640,2026-12-03,band_types_2026-12-03,CY74,74,Sentinel 2C (MSI),CY,VNIR Bands,(empty),10,computed,,B1-B9 incl. B8A; B10-B12
+641,2026-12-03,band_types_2026-12-03,CZ74,74,Sentinel 2C (MSI),CZ,SWIR Bands,(empty),3,computed,,B1-B9 incl. B8A; B10-B12
+642,2026-12-03,band_types_2026-12-03,CY75,75,Sentinel 2D (MSI),CY,VNIR Bands,(empty),10,computed,,B1-B9 incl. B8A; B10-B12
+643,2026-12-03,band_types_2026-12-03,CZ75,75,Sentinel 2D (MSI),CZ,SWIR Bands,(empty),3,computed,,B1-B9 incl. B8A; B10-B12
+644,2026-12-03,band_types_2026-12-03,CY76,76,Envisat MERIS,CY,VNIR Bands,(empty),15,computed,,
+645,2026-12-03,band_types_2026-12-03,CY77,77,Sentinel 3A (OLCI/SLSTR),CY,VNIR Bands,(empty),24,computed,,"OLCI 21 + SLSTR S1-S3 VNIR; SLSTR S4-S6 SWIR; S7-S9 + F1, F2 thermal; combined OLCI + SLSTR row: SLSTR VNIR at 500 m counted with OLCI at 300 m"
+646,2026-12-03,band_types_2026-12-03,CZ77,77,Sentinel 3A (OLCI/SLSTR),CZ,SWIR Bands,(empty),3,computed,,"OLCI 21 + SLSTR S1-S3 VNIR; SLSTR S4-S6 SWIR; S7-S9 + F1, F2 thermal; combined OLCI + SLSTR row: SLSTR VNIR at 500 m counted with OLCI at 300 m"
+647,2026-12-03,band_types_2026-12-03,DA77,77,Sentinel 3A (OLCI/SLSTR),DA,Thermal Bands,(empty),5,computed,,"OLCI 21 + SLSTR S1-S3 VNIR; SLSTR S4-S6 SWIR; S7-S9 + F1, F2 thermal; combined OLCI + SLSTR row: SLSTR VNIR at 500 m counted with OLCI at 300 m"
+648,2026-12-03,band_types_2026-12-03,CY78,78,Sentinel 3B (OLCI/SLSTR),CY,VNIR Bands,(empty),24,computed,,"OLCI 21 + SLSTR S1-S3 VNIR; SLSTR S4-S6 SWIR; S7-S9 + F1, F2 thermal; combined OLCI + SLSTR row: SLSTR VNIR at 500 m counted with OLCI at 300 m"
+649,2026-12-03,band_types_2026-12-03,CZ78,78,Sentinel 3B (OLCI/SLSTR),CZ,SWIR Bands,(empty),3,computed,,"OLCI 21 + SLSTR S1-S3 VNIR; SLSTR S4-S6 SWIR; S7-S9 + F1, F2 thermal; combined OLCI + SLSTR row: SLSTR VNIR at 500 m counted with OLCI at 300 m"
+650,2026-12-03,band_types_2026-12-03,DA78,78,Sentinel 3B (OLCI/SLSTR),DA,Thermal Bands,(empty),5,computed,,"OLCI 21 + SLSTR S1-S3 VNIR; SLSTR S4-S6 SWIR; S7-S9 + F1, F2 thermal; combined OLCI + SLSTR row: SLSTR VNIR at 500 m counted with OLCI at 300 m"
+651,2026-12-03,band_types_2026-12-03,CY79,79,Sentinel 3C (OLCI/SLSTR),CY,VNIR Bands,(empty),24,computed,,"OLCI 21 + SLSTR S1-S3 VNIR; SLSTR S4-S6 SWIR; S7-S9 + F1, F2 thermal; combined OLCI + SLSTR row: SLSTR VNIR at 500 m counted with OLCI at 300 m"
+652,2026-12-03,band_types_2026-12-03,CZ79,79,Sentinel 3C (OLCI/SLSTR),CZ,SWIR Bands,(empty),3,computed,,"OLCI 21 + SLSTR S1-S3 VNIR; SLSTR S4-S6 SWIR; S7-S9 + F1, F2 thermal; combined OLCI + SLSTR row: SLSTR VNIR at 500 m counted with OLCI at 300 m"
+653,2026-12-03,band_types_2026-12-03,DA79,79,Sentinel 3C (OLCI/SLSTR),DA,Thermal Bands,(empty),5,computed,,"OLCI 21 + SLSTR S1-S3 VNIR; SLSTR S4-S6 SWIR; S7-S9 + F1, F2 thermal; combined OLCI + SLSTR row: SLSTR VNIR at 500 m counted with OLCI at 300 m"
+654,2026-12-03,band_types_2026-12-03,CY80,80,Sentinel 3D (OLCI/SLSTR),CY,VNIR Bands,(empty),24,computed,,"OLCI 21 + SLSTR S1-S3 VNIR; SLSTR S4-S6 SWIR; S7-S9 + F1, F2 thermal; combined OLCI + SLSTR row: SLSTR VNIR at 500 m counted with OLCI at 300 m"
+655,2026-12-03,band_types_2026-12-03,CZ80,80,Sentinel 3D (OLCI/SLSTR),CZ,SWIR Bands,(empty),3,computed,,"OLCI 21 + SLSTR S1-S3 VNIR; SLSTR S4-S6 SWIR; S7-S9 + F1, F2 thermal; combined OLCI + SLSTR row: SLSTR VNIR at 500 m counted with OLCI at 300 m"
+656,2026-12-03,band_types_2026-12-03,DA80,80,Sentinel 3D (OLCI/SLSTR),DA,Thermal Bands,(empty),5,computed,,"OLCI 21 + SLSTR S1-S3 VNIR; SLSTR S4-S6 SWIR; S7-S9 + F1, F2 thermal; combined OLCI + SLSTR row: SLSTR VNIR at 500 m counted with OLCI at 300 m"
+657,2026-12-03,band_types_2026-12-03,CY81,81,PROBA-V Vegetation,CY,VNIR Bands,(empty),3,computed,,"Blue, Red, NIR; SWIR"
+658,2026-12-03,band_types_2026-12-03,CZ81,81,PROBA-V Vegetation,CZ,SWIR Bands,(empty),1,computed,,"Blue, Red, NIR; SWIR"
+659,2026-12-03,band_types_2026-12-03,CY82,82,GCOM-C SGLI,CY,VNIR Bands,(empty),13,computed,,SGLI VN1-VN11 + P1-P2; SW1-SW4; T1-T2
+660,2026-12-03,band_types_2026-12-03,CZ82,82,GCOM-C SGLI,CZ,SWIR Bands,(empty),4,computed,,SGLI VN1-VN11 + P1-P2; SW1-SW4; T1-T2
+661,2026-12-03,band_types_2026-12-03,DA82,82,GCOM-C SGLI,DA,Thermal Bands,(empty),2,computed,,SGLI VN1-VN11 + P1-P2; SW1-SW4; T1-T2
+662,2026-12-03,band_types_2026-12-03,CY83,83,ADEOS AVNIR/OCTS,CY,VNIR Bands,(empty),8,computed,,"OCTS/AVNIR as in the sheet; OCTS also has 4 thermal bands, no thermal GSD in the sheet: left out"
+663,2026-12-03,band_types_2026-12-03,CY84,84,ADEOS-II GLI,CY,VNIR Bands,(empty),23,computed,,"GLI 23 VNIR, 6 SWIR, 7 thermal"
+664,2026-12-03,band_types_2026-12-03,CZ84,84,ADEOS-II GLI,CZ,SWIR Bands,(empty),6,computed,,"GLI 23 VNIR, 6 SWIR, 7 thermal"
+665,2026-12-03,band_types_2026-12-03,DA84,84,ADEOS-II GLI,DA,Thermal Bands,(empty),7,computed,,"GLI 23 VNIR, 6 SWIR, 7 thermal"
+666,2026-12-03,band_types_2026-12-03,CY85,85,Aqua MODIS,CY,VNIR Bands,(empty),16,computed,,"bands 1-4, 8-19; 5-7, 26; 20-25, 27-36"
+667,2026-12-03,band_types_2026-12-03,CZ85,85,Aqua MODIS,CZ,SWIR Bands,(empty),4,computed,,"bands 1-4, 8-19; 5-7, 26; 20-25, 27-36"
+668,2026-12-03,band_types_2026-12-03,DA85,85,Aqua MODIS,DA,Thermal Bands,(empty),16,computed,,"bands 1-4, 8-19; 5-7, 26; 20-25, 27-36"
+669,2026-12-03,band_types_2026-12-03,CY86,86,Terra MODIS,CY,VNIR Bands,(empty),16,computed,,"bands 1-4, 8-19; 5-7, 26; 20-25, 27-36"
+670,2026-12-03,band_types_2026-12-03,CZ86,86,Terra MODIS,CZ,SWIR Bands,(empty),4,computed,,"bands 1-4, 8-19; 5-7, 26; 20-25, 27-36"
+671,2026-12-03,band_types_2026-12-03,DA86,86,Terra MODIS,DA,Thermal Bands,(empty),16,computed,,"bands 1-4, 8-19; 5-7, 26; 20-25, 27-36"
+672,2026-12-03,band_types_2026-12-03,CY87,87,JPSS-3 VIIRS,CY,VNIR Bands,(empty),9,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+673,2026-12-03,band_types_2026-12-03,CZ87,87,JPSS-3 VIIRS,CZ,SWIR Bands,(empty),5,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+674,2026-12-03,band_types_2026-12-03,DA87,87,JPSS-3 VIIRS,DA,Thermal Bands,(empty),7,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+675,2026-12-03,band_types_2026-12-03,CY88,88,JPSS-4 VIIRS,CY,VNIR Bands,(empty),9,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+676,2026-12-03,band_types_2026-12-03,CZ88,88,JPSS-4 VIIRS,CZ,SWIR Bands,(empty),5,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+677,2026-12-03,band_types_2026-12-03,DA88,88,JPSS-4 VIIRS,DA,Thermal Bands,(empty),7,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+678,2026-12-03,band_types_2026-12-03,CY89,89,NOAA-20 VIIRS,CY,VNIR Bands,(empty),9,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+679,2026-12-03,band_types_2026-12-03,CZ89,89,NOAA-20 VIIRS,CZ,SWIR Bands,(empty),5,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+680,2026-12-03,band_types_2026-12-03,DA89,89,NOAA-20 VIIRS,DA,Thermal Bands,(empty),7,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+681,2026-12-03,band_types_2026-12-03,CY90,90,NOAA-21 VIIRS,CY,VNIR Bands,(empty),9,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+682,2026-12-03,band_types_2026-12-03,CZ90,90,NOAA-21 VIIRS,CZ,SWIR Bands,(empty),5,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+683,2026-12-03,band_types_2026-12-03,DA90,90,NOAA-21 VIIRS,DA,Thermal Bands,(empty),7,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+684,2026-12-03,band_types_2026-12-03,CY91,91,Suomi NPP VIIRS,CY,VNIR Bands,(empty),9,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+685,2026-12-03,band_types_2026-12-03,CZ91,91,Suomi NPP VIIRS,CZ,SWIR Bands,(empty),5,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+686,2026-12-03,band_types_2026-12-03,DA91,91,Suomi NPP VIIRS,DA,Thermal Bands,(empty),7,computed,,"I1-I2, M1-M7; I3, M8-M11; I4-I5, M12-M16 (day/night band not counted)"
+687,2026-12-03,band_types_2026-12-03,CY92,92,EnMAP HSI,CY,VNIR Bands,(empty),91,computed,,EnMAP VNIR and SWIR spectrometers
+688,2026-12-03,band_types_2026-12-03,CZ92,92,EnMAP HSI,CZ,SWIR Bands,(empty),133,computed,,EnMAP VNIR and SWIR spectrometers
+689,2026-12-03,band_types_2026-12-03,CY93,93,PACE OCI,CY,VNIR Bands,(empty),282,computed,,OCI blue + red focal planes; SWIR detector (incl. 940 nm)
+690,2026-12-03,band_types_2026-12-03,CZ93,93,PACE OCI,CZ,SWIR Bands,(empty),9,computed,,OCI blue + red focal planes; SWIR detector (incl. 940 nm)
+691,2026-12-03,band_types_2026-12-03,CY94,94,ISS EMIT,CY,VNIR Bands,(empty),84,computed,,"band centers (EMIT L2A band parameters): 84 below 1000 nm, 201 above"
+692,2026-12-03,band_types_2026-12-03,CZ94,94,ISS EMIT,CZ,SWIR Bands,(empty),201,computed,,"band centers (EMIT L2A band parameters): 84 below 1000 nm, 201 above"
+693,2026-12-03,band_types_2026-12-03,DA95,95,ISS PHyTIR,DA,Thermal Bands,(empty),5,computed,,five thermal bands; the 1.6 um geolocation band not counted
+694,2026-12-03,band_types_2026-12-03,CY96,96,Terra ASTER,CY,VNIR Bands,(empty),3,computed,,"bands 1, 2, 3N; 4-9; 10-14 (3B is a stereo copy)"
+695,2026-12-03,band_types_2026-12-03,CZ96,96,Terra ASTER,CZ,SWIR Bands,(empty),6,computed,,"bands 1, 2, 3N; 4-9; 10-14 (3B is a stereo copy)"
+696,2026-12-03,band_types_2026-12-03,DA96,96,Terra ASTER,DA,Thermal Bands,(empty),5,computed,,"bands 1, 2, 3N; 4-9; 10-14 (3B is a stereo copy)"
+697,2026-12-03,band_types_2026-12-03,CY97,97,EO-1 Hyperion,CY,VNIR Bands,(empty),70,computed,,VNIR (B1-B70) and SWIR (B71-B242) spectrometers
+698,2026-12-03,band_types_2026-12-03,CZ97,97,EO-1 Hyperion,CZ,SWIR Bands,(empty),172,computed,,VNIR (B1-B70) and SWIR (B71-B242) spectrometers
+699,2026-12-03,band_types_2026-12-03,CY98,98,EO-1 ALI,CY,VNIR Bands,(empty),6,computed,,"MS-1p, 1, 2, 3, 4, 4p; 5p, 5, 7 (pan not counted)"
+700,2026-12-03,band_types_2026-12-03,CZ98,98,EO-1 ALI,CZ,SWIR Bands,(empty),3,computed,,"MS-1p, 1, 2, 3, 4, 4p; 5p, 5, 7 (pan not counted)"
+701,2026-12-03,band_types_2026-12-03,CY99,99,PRISMA HSI/PAN,CY,VNIR Bands,(empty),66,computed,,66 VNIR + 173 SWIR
+702,2026-12-03,band_types_2026-12-03,CZ99,99,PRISMA HSI/PAN,CZ,SWIR Bands,(empty),173,computed,,66 VNIR + 173 SWIR
+703,2026-12-03,band_types_2026-12-03,AB30,30,WorldView WV-3,AB,SWIR GSD Nadir (m),(empty),3.7,secondary,,"WorldView-3 SWIR, 3.7 m"
+704,2026-12-03,band_types_2026-12-03,AB51,51,Tanager Tanager-1,AB,SWIR GSD Nadir (m),(empty),30,secondary,,"single spectrometer, 30 m"
+705,2026-12-03,band_types_2026-12-03,AB2,2,GHOSt GHOSt-3,AB,SWIR GSD Nadir (m),(empty),8.3,secondary,,single spectrometer
+706,2026-12-03,band_types_2026-12-03,AB3,3,GHOSt GHOSt-4,AB,SWIR GSD Nadir (m),(empty),8.3,secondary,,
+707,2026-12-03,band_types_2026-12-03,AB4,4,GHOSt GHOSt-5,AB,SWIR GSD Nadir (m),(empty),8.3,secondary,,
+708,2026-12-03,band_types_2026-12-03,AB81,81,PROBA-V Vegetation,AB,SWIR GSD Nadir (m),(empty),180,secondary,,SWIR about 180 m at nadir; check
+709,2026-12-03,band_types_2026-12-03,AB82,82,GCOM-C SGLI,AB,SWIR GSD Nadir (m),(empty),250-1000,secondary,,"SW3 250 m, others 1 km"
+710,2026-12-03,band_types_2026-12-03,AB84,84,ADEOS-II GLI,AB,SWIR GSD Nadir (m),(empty),250-1000,secondary,,250 m and 1 km channels
+711,2026-12-03,band_types_2026-12-03,AB92,92,EnMAP HSI,AB,SWIR GSD Nadir (m),(empty),30,secondary,,
+712,2026-12-03,band_types_2026-12-03,AC59,59,OTC-P1 SAFIRE-2,AC,TIR GSD Nadir (m),(empty),200,secondary,,as FOREST-1/2; row has no band data
+713,2026-12-03,band_types_2026-12-03,AC7,7,HotSat HotSat-2,AC,TIR GSD Nadir (m),(empty),3.5,secondary,,as HotSat-1; row has no band data
+714,2026-12-03,band_types_2026-12-03,AB87,87,JPSS-3 VIIRS,AB,SWIR GSD Nadir (m),(empty),375-750,secondary,,"I3 375 m, M bands 750 m"
+715,2026-12-03,band_types_2026-12-03,AB88,88,JPSS-4 VIIRS,AB,SWIR GSD Nadir (m),(empty),375-750,secondary,,"I3 375 m, M bands 750 m"
+716,2026-12-03,band_types_2026-12-03,AB89,89,NOAA-20 VIIRS,AB,SWIR GSD Nadir (m),(empty),375-750,secondary,,"I3 375 m, M bands 750 m"
+717,2026-12-03,band_types_2026-12-03,AB90,90,NOAA-21 VIIRS,AB,SWIR GSD Nadir (m),(empty),375-750,secondary,,"I3 375 m, M bands 750 m"
+718,2026-12-03,band_types_2026-12-03,AB91,91,Suomi NPP VIIRS,AB,SWIR GSD Nadir (m),(empty),375-750,secondary,,"I3 375 m, M bands 750 m"

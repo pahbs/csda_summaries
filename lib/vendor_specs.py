@@ -38,7 +38,7 @@ NUMERIC = ["Weight Range (kg)", "Orbit Altitude (km)", "Orbit Period (min)", "Re
            "Pan GSD Nadir (m)", "MS GSD Nadir (m)", "SWIR GSD Nadir (m)", "TIR GSD Nadir (m)",
            "Pan GSD Off-Nadir Min (m)", "Pan GSD Off-Nadir Max (m)", "MS GSD Off-Nadir Min (m)",
            "MS GSD Off-Nadir Max (m)", "Geolocation Accuracy (CE90, m)", "Geometric Temporal Stability (CE90, m)",
-           "Agility (off-nadir, ± degrees )", "Total Bands (MS)", "Total Bands"]
+           "Agility (off-nadir, ± degrees )", "Total Bands (MS)", "Total Bands", "VNIR Bands", "SWIR Bands", "Thermal Bands"]
 
 
 def csv_url(sheet_id: str = SHEET_ID, gid: int = GID["Vendor Specs"]) -> str:
@@ -261,6 +261,8 @@ def constellations(df: pd.DataFrame, labels: Optional[Dict[str, str]] = None,
             pan_gsd=f["Pan GSD Nadir (m)"], ms_gsd=f["MS GSD Nadir (m)"], swir_gsd=f["SWIR GSD Nadir (m)"],
             tir_gsd=f["TIR GSD Nadir (m)"], swath_km=f["Swath Width (km)"], ms_bands=f["Total Bands (MS)"],
             total_bands=f["Total Bands"], revisit_days=f["Revisit Frequency (days, < 20 ° onva)"],
+            # bands by type (VNIR to ~1000 nm, SWIR to 2500 nm, thermal past 3 um; pan not counted), each at its own GSD
+            vnir_bands=f.get("VNIR Bands", np.nan), swir_bands=f.get("SWIR Bands", np.nan), tir_bands=f.get("Thermal Bands", np.nan),
             ce90_m=f["Geolocation Accuracy (CE90, m)"], scanner=f["Scanner Type"],
             acquisition=f["Acquisition Strategy"], sheet_rows=", ".join(g.sheet_row.astype(str))))
     out = pd.DataFrame(rows)
@@ -1426,6 +1428,7 @@ def write_dashboard(raw: pd.DataFrame, groups: pd.DataFrame, issues: pd.DataFram
             first_launch=None if pd.isna(g.first_launch) else g.first_launch.strftime("%Y-%m-%d"),
             n_satellites=num(g.n_satellites), pan_gsd=num(g.pan_gsd), ms_gsd=num(g.ms_gsd), swir_gsd=num(g.swir_gsd),
             tir_gsd=num(g.tir_gsd), swath_km=num(g.swath_km), ms_bands=num(g.ms_bands), total_bands=num(g.total_bands),
+            vnir_bands=num(g.vnir_bands), swir_bands=num(g.swir_bands), tir_bands=num(g.tir_bands),
             revisit_days=num(g.revisit_days), ce90_m=num(g.ce90_m), scanner=g.scanner if pd.notna(g.scanner) else None,
             acquisition=g.acquisition if pd.notna(g.acquisition) else None, sheet_rows=g.sheet_rows,
             qa=qa, edits=ed, n_flags=len(qa) + len(ed), revisit=_revisit_payload(revisit, g)))
