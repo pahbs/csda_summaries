@@ -2,14 +2,14 @@
 
 Save a selection on a first-look tab (a .zip with its CSV and its JSON record), then run:
 
-    python lib/thumbnail_viewer.py satellogic-aleph-1_2026-01to2026-11_cloud30_offnadir30_cover50_sitereq_6sites_2026-11-12_1e9862.zip
+    python lib/thumbnail_viewer.py satellogic-aleph-1_202601to202611_006sites_20261112_1e9862.zip
 
 (a CSV on its own, as the page downloaded before selections, still works). The page is written next to the selection and, in a
 notebook, shown right there in the output. It shows the selection it came from (its ID, note and limits), a running count of what
 is kept at each site against the site's minimum, and a reason for each drop.
 
-"Save review" writes the next record in the chain next to the selection .zip: <selection>_review_<date>_<id>_kept.csv (the kept
-acquisitions: the purchase list) and <selection>_review_<date>_<id>.json (every decision, with the whole selection record), so a
+"Save review" writes the next record in the chain next to the selection .zip: <selection>_review_<YYYYMMDD>_<id>_kept.csv (the kept
+acquisitions: the purchase list) and <selection>_review_<YYYYMMDD>_<id>.json (every decision, with the whole selection record), so a
 purchase list can be traced back to the thumbnails and the limits behind it. Opening the page again restores the latest review
 saved there. Saving next to the selection needs the page shown in a notebook (build() does it, or show(page)): a page opened from
 JupyterLab's file browser is sandboxed by Jupyter and can only download the review as a .zip.

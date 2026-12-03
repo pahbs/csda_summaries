@@ -85,8 +85,8 @@ def notebook(page: Path) -> Path:
    updates as you decide: a red band means two Keeps from the same sensor at about the same time (set how close counts as
    the same time there). Click a dot to go to its card.
 3. Click **Save review**. Two files appear in this folder, next to the selection zip:
-   - `{stem}_review_<date>_<id>_kept.csv`: the acquisitions you kept (the purchase list)
-   - `{stem}_review_<date>_<id>.json`: every decision and the reasons for the drops
+   - `{stem}_review_<YYYYMMDD>_<id>_kept.csv`: the acquisitions you kept (the purchase list)
+   - `{stem}_review_<YYYYMMDD>_<id>.json`: every decision and the reasons for the drops
 
    Save as often as you like. When you come back and run the cell again, the latest saved review is restored.
 

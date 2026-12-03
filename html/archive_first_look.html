@@ -833,10 +833,10 @@ function saveSelection(tab, rows, sorted) {
     from_month: s.from, to_month: s.to, find_sites: state.find.trim(), look_closer_site: picked,
     site_filters: {source: [...SF.source], surface_domain: [...SF.domain], program: [...SF.program], only_checked: SF.only, checked_sites: [...SF.checked].sort()}};
   const id = fnv(JSON.stringify([tab.key, settings, scope.map(({x}) => x.name), kept.map(a => [a.a, a.s, status(a)])]));
-  const today = new Date().toISOString().slice(0, 10);
-  const where = scope.length === 1 ? slug(scope[0].x.name) : `${scope.length}sites`;
-  const dials = [tab.has.cloud ? `cloud${s.cloud}` : null, tab.has.off ? `offnadir${s.off}` : null, `cover${s.cov}`, s.own ? 'sitereq' : null].filter(Boolean).join('_');
-  const base = `${slug(tab.vendor)}-${slug(tab.constellation)}_${s.from}to${s.to}_${dials}_${where}_${today}_${id}`;
+  // <vendor>-<constellation>_<YYYYMM>to<YYYYMM>_<site, or NNNsites>_<YYYYMMDD>_<id>: the limits are in the .json, not the name
+  const now = new Date(), today = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;   // local date, YYYYMMDD
+  const where = scope.length === 1 ? slug(scope[0].x.name) : `${String(scope.length).padStart(3, '0')}sites`;
+  const base = `${slug(tab.vendor)}-${slug(tab.constellation)}_${s.from.replace('-', '')}to${s.to.replace('-', '')}_${where}_${today}_${id}`;
   const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
   const lines = [['date', 'site', 'sensor', 'status', 'cloud_pct', 'cloud_limit_pct', 'off_nadir_deg', 'off_nadir_limit_deg', 'site_covered_pct', 'catalog_items', 'levels', 'in_csda', 'time_of_day', 'acquisition_id', 'selection_id'].join(',')];
   kept.forEach(a => { const lim = limits(tab, tab.sites[a.s]);

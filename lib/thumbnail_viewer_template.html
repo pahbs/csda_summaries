@@ -502,7 +502,8 @@ function makeReview() {
   const all = DATA.cards.map(c => ({c, d: decisionOf(c), why: decisionOf(c) === 'drop' ? reasons[uid(c)] || '' : ''}));
   const kept = all.filter(x => x.d === 'keep').map(x => x.c), dropped = all.filter(x => x.d === 'drop');
   const id = fnv(JSON.stringify([SEL?.selection.id || DATA.title, all.map(x => [uid(x.c), x.d, x.why])]));
-  const today = new Date().toISOString().slice(0, 10), base = `${DATA.title}_review_${today}_${id}`;
+  const now = new Date(), today = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;   // local date, YYYYMMDD
+  const base = `${DATA.title}_review_${today}_${id}`;
   const months = {}; kept.forEach(c => { const m = c.row.date.slice(0, 7); months[m] = (months[m] || 0) + 1; });
   const why = {}; dropped.forEach(x => { const k = x.why || 'not given'; why[k] = (why[k] || 0) + 1; });
   const record = {
