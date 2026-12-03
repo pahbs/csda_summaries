@@ -52,6 +52,12 @@ VENDORS = {
                             "collection (wv03-vnir)."),
     "geoeye": dict(provider="vantor", collections=["ge01"], vendor="Vantor", constellation="GeoEye", unit="strip",
                    guide="One catalog strip (Vantor catalog ID) counts once, from Vantor's own catalog (collection ge01)."),
+    "quickbird": dict(provider="vantor", collections=["qb02"], vendor="Vantor", constellation="QuickBird", unit="strip", start="2001-10",
+                      guide="One catalog strip (Vantor catalog ID) counts once, from Vantor's own catalog (collection qb02). "
+                            "QuickBird collected from late 2001 to early 2015."),
+    "ikonos": dict(provider="vantor", collections=["ik02"], vendor="Vantor", constellation="IKONOS", unit="strip", start="2000-01",
+                   guide="One catalog strip (Vantor catalog ID) counts once, from Vantor's own catalog (collection ik02). "
+                         "IKONOS collected from 2000 to early 2015."),
     "pelican": dict(provider="planet", collections=["PelicanScene"], vendor="Planet", constellation="Pelican", unit="strip",
                     start="2025-01",
                     guide="One Pelican strip counts once (pl:strip_id): a pass is delivered as a run of consecutive scenes, from "
@@ -408,7 +414,7 @@ TABS = [("hydrosat", [("VanZyl", "hydrosat", None)]),
         ("planet", [("SuperDove", "superdove", None), ("Pelican", "pelican", None), ("Tanager", "tanager", None)]),
         ("satellogic", [("Aleph-1", "satellogic", None)]),
         ("vantor", [("Legion", "vantor", None), ("WorldView-2", "worldview", {"wv02"}), ("WorldView-3", "worldview", {"wv03-vnir"}),
-                    ("GeoEye-1", "geoeye", None)]),
+                    ("GeoEye-1", "geoeye", None), ("QuickBird", "quickbird", None), ("IKONOS", "ikonos", None)]),
         ("airbus", [("Pleiades", "airbus", {"PLEIADES"}), ("Pleiades Neo", "airbus", {"PLEIADES-NEO"}), ("SPOT 6/7", "airbus", {"SPOT"})]),
         ("landsat", [("Landsat 8 and 9", "landsat", None)]),
         ("sentinel2", [("Sentinel-2", "sentinel2", None)])]
@@ -563,7 +569,9 @@ def tab(key: str, groups, cell: float = CELL_DEG) -> Optional[dict]:
     if not fetched or not any(VENDORS[s].get("stats") or any(len(x) for x in t.values()) for _, s, t in loaded):
         return None
     # the axis starts where the stores are meant to start, so months not fetched yet show as such, not as missing
-    every = months(min([min(fetched)] + [VENDORS[store].get("start", START) for _, store, _ in groups]), max(fetched))
+    # (stores with data only: a constellation not fetched yet, such as one waiting for catalog access, does not stretch the axis)
+    every = months(min([min(fetched)] + [VENDORS[s].get("start", START) for _, s, t in loaded
+                                         if VENDORS[s].get("stats") or any(len(x) for x in t.values())]), max(fetched))
     out = []
     for name, store, tables in loaded:
         info = VENDORS[store]

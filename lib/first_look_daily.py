@@ -58,6 +58,8 @@ VENDORS = {
     "legion": dict(providers=lambda: {"csda": ["maxar-legion"], "vantor": ["lg01", "lg02", "lg03", "lg04", "lg05", "lg06"]},
                    split="year"),
     "worldview": dict(providers=lambda: {"vantor": ["wv02", "wv03-vnir"]}, split="year"),
+    # GeoEye-1 (since 2008), QuickBird (2001-2015) and IKONOS (2000-2015): Vantor's archive from the start
+    "vantor_heritage": dict(providers=lambda: {"vantor": ["ge01", "qb02", "ik02"]}, split="year", start="2000-01-01"),
     "satellogic": dict(providers=lambda: {"csda": _csda("satellogic"), "satellogic": ["quickview-visual"]},
                        split="month"),   # busy sites answer HTTP 502 to longer windows
     "planet": dict(providers=lambda: {"planet": ["PSScene", "PelicanScene", "TanagerScene"]}, split="month"),
@@ -68,7 +70,7 @@ VENDORS = {
     "airbus": dict(providers=lambda: {"airbus": ["PLEIADES", "PLEIADES-NEO", "SPOT"]}, needs="airbus"),
     "earthdaily": dict(providers=lambda: {"earthdaily": None}, needs="earthdaily"),
 }
-START = "2020-01-01"
+START = "2020-01-01"   # unless the vendor sets its own start
 
 
 def _for_page(vendor: str, gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
@@ -76,6 +78,8 @@ def _for_page(vendor: str, gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     if vendor == "satellogic":   # Satellogic product version 1 and later; earlier ones are superseded
         version = gdf["satl:product_version"].astype(str).str.split(".").str[0]
         return gdf[gdf.provider.eq("csda") | (pd.to_numeric(version, errors="coerce") >= 1)]
+    if vendor == "vantor_heritage":   # the satellite, as the page names it
+        gdf = gdf.copy(); gdf.loc[gdf.constellation.eq("GeoEye"), "constellation"] = "GeoEye-1"
     if vendor == "planet":
         ps = gdf.collection.eq("PSScene")
         gdf = gdf[~ps | gdf.instrument.astype(str).str.contains("PSB.SD", regex=False)].copy()   # SuperDove only
@@ -168,7 +172,7 @@ def refresh(vendor: str, sites: gpd.GeoDataFrame, today: pd.Timestamp, force_pub
     """One vendor: the recent window at the sites held, then new sites in batches, then its tabs. Returns what happened:
     published, unchanged, or partial (published, with some sites still failing; they are tried again the next day)."""
     info = VENDORS[vendor]
-    providers, split = info["providers"](), info.get("split")
+    providers, split, start = info["providers"](), info.get("split"), info.get("start", START)
     end = (today + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
     cache, known = load(vendor)
     current = {n: signature(g) for n, g in zip(sites.site_name, sites.geometry)}
@@ -179,7 +183,7 @@ def refresh(vendor: str, sites: gpd.GeoDataFrame, today: pd.Timestamp, force_pub
         say(vendor, f"{len(gone)} sites no longer in the set, dropped:", ", ".join(gone))
 
     # 1. the recent window at the sites already held; a site whose window still fails keeps its earlier rows
-    window = max(pd.Timestamp(START), today - pd.Timedelta(days=REFRESH_DAYS)).strftime("%Y-%m-%d")
+    window = max(pd.Timestamp(start), today - pd.Timedelta(days=REFRESH_DAYS)).strftime("%Y-%m-%d")
     win, win_log, win_still = search(sites[sites.site_name.isin(held)], window, end, providers, split)
     stuck = {site for site, _ in win_still}
     keep = cache[cache.site_name.isin(held)] if cache is not None else None
@@ -194,10 +198,10 @@ def refresh(vendor: str, sites: gpd.GeoDataFrame, today: pd.Timestamp, force_pub
     # 2. new sites over the whole history, a batch at a time, each batch saved
     left_out = []
     if new:
-        say(vendor, f"{len(new)} new or changed sites, searched from {START} in batches of {NEW_BATCH}:", ", ".join(new))
+        say(vendor, f"{len(new)} new or changed sites, searched from {start} in batches of {NEW_BATCH}:", ", ".join(new))
     for k in range(0, len(new), NEW_BATCH):
         batch = new[k:k + NEW_BATCH]
-        hist, hist_log, hist_still = search(sites[sites.site_name.isin(batch)], START, end, providers, split)
+        hist, hist_log, hist_still = search(sites[sites.site_name.isin(batch)], start, end, providers, split)
         bad = {site for site, _ in hist_still}
         left_out += sorted(bad)
         if hist is not None:
@@ -215,7 +219,7 @@ def refresh(vendor: str, sites: gpd.GeoDataFrame, today: pd.Timestamp, force_pub
     if not (force_publish or gone or mark != _published(vendor)):
         return "partial" if failing else "unchanged"
     log = pd.concat([x for x in logs if len(x)], ignore_index=True) if any(len(x) for x in logs) else pd.DataFrame(columns=["site_name", "status"])
-    ad.publish(vendor, _for_page(vendor, merged), sites, ad.SITES, ad.SITE_NAME_FIELD, START, today.strftime("%Y-%m-%d"), log,
+    ad.publish(vendor, _for_page(vendor, merged), sites, ad.SITES, ad.SITE_NAME_FIELD, start, today.strftime("%Y-%m-%d"), log,
                rebuild=summaries)
     (CACHE / vendor / "published.txt").write_text(mark)
     return "partial" if failing else "published"

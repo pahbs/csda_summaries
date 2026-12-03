@@ -258,7 +258,7 @@ const dark = () => getComputedStyle(document.querySelector('.viz-root')).colorSc
 const state = {tab: 0, per: {}, find: ''};
 // The find box: a site is shown if its name contains any of the comma-separated terms (case ignored)
 const terms = () => state.find.split(',').map(t => t.trim().toLowerCase()).filter(Boolean);
-// Sites: the name search, the Source / Surface / Program chips (any picked value within a field, all fields together) and the
+// Sites: the name search, the Source / Surface chips (any picked value within a field, all fields together) and the
 // sites you checked; the same choices hold on every tab
 const SF = {source: new Set(), domain: new Set(), program: new Set(), checked: new Set(), only: false};
 let SITEMETA = new Map();   // site name -> its entry in the tab (source, domain, program, location, country, abbrev)
@@ -273,10 +273,12 @@ const match = name => {
 };
 function renderSiteControls(tab) {
   const reset = () => { Object.values(state.per).forEach(p => { p.site = null; }); renderSiteControls(tab); renderData(tab); };
-  const groups = [['source', 'Source'], ['domain', 'Surface'], ['program', 'Program']];
+  const groups = [['source', 'Source'], ['domain', 'Surface']];   // Program chips left out for now (SF.program stays empty)
+  const FIRST = {source: ['RadCalNet']};   // shown first in their group, whatever their count
   $('siteChips').replaceChildren(...groups.map(([k, label]) => {
     const counts = new Map(); tab.sites.forEach(x => { if (x[k]) counts.set(x[k], (counts.get(x[k]) || 0) + 1); });
-    const vals = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b));
+    const first = FIRST[k] || [], rank = v => first.includes(v) ? first.indexOf(v) : first.length;
+    const vals = [...counts.keys()].sort((a, b) => rank(a) - rank(b) || counts.get(b) - counts.get(a) || a.localeCompare(b));
     if (!vals.length) return null;
     return el('span', {class: 'chipgroup', 'data-k': k}, el('b', {text: label}), ...vals.map(v => el('button', {type: 'button', class: 'chip' + (SF[k].has(v) ? ' on' : ''),
       'aria-pressed': String(SF[k].has(v)), title: `${counts.get(v)} sites`, 'data-v': v, onclick: () => { SF[k].has(v) ? SF[k].delete(v) : SF[k].add(v); reset(); }},
@@ -379,7 +381,7 @@ const months = tab => {
 };
 function defaults(tab) {
   const ms = months(tab);
-  return {cloud: 20, off: 30, cov: 50, level: 'any', own: false, from: ms[0], to: ms[ms.length - 1], site: null,
+  return {cloud: 20, off: 30, cov: 100, level: 'any', own: false, from: ms[0], to: ms[ms.length - 1], site: null,
           source: 'any', dn: tab.night ? 'day' : 'any'};
 }
 function limits(tab, site) {
@@ -416,6 +418,7 @@ function color(v, max) {
 
 // One tab per vendor, as on the density page; a vendor with several constellations gets a Constellation picker
 const vendorOf = i => DATA.tabs[i].vendor;
+const SUBTITLE = {Vantor: 'Legion, WorldView-2/3, etc.'};   // a vendor's line under its tab, where the list of constellations is long
 const lastOf = {};   // the constellation last shown for each vendor
 function renderTabs() {
   const cur = vendorOf(state.tab), vendors = [...new Set(DATA.tabs.map(t => t.vendor))];
@@ -424,7 +427,7 @@ function renderTabs() {
     const mine = DATA.tabs.map((t, i) => [t, i]).filter(([t]) => t.vendor === v), first = mine[0][0];
     const sw = el('i', {class: 'swatch'}); sw.style.background = first.palette.color;
     const b = el('button', {role: 'tab', 'aria-selected': v === cur, onclick: () => { state.tab = lastOf[v] ?? mine[0][1]; renderAll(); }},
-      el('b', {}, sw, v), el('span', {text: mine.map(([t]) => t.constellation).join(', ') + (first.pending ? ' · pending' : '')}));
+      el('b', {}, sw, v), el('span', {text: (SUBTITLE[v] || mine.map(([t]) => t.constellation).join(', ')) + (first.pending ? ' · pending' : '')}));
     if (v === cur) b.style.borderBottomColor = first.palette.color;
     return b;
   }));
@@ -871,7 +874,7 @@ function applyRestore(tab, r) {
   s.from = ms.includes(g.from_month) ? g.from_month : ms[0]; s.to = ms.includes(g.to_month) ? g.to_month : ms[ms.length - 1];
   state.find = g.find_sites || ''; $('find').value = state.find;
   const f = g.site_filters || {};
-  SF.source = new Set(f.source || []); SF.domain = new Set(f.surface_domain || []); SF.program = new Set(f.program || []);
+  SF.source = new Set(f.source || []); SF.domain = new Set(f.surface_domain || []); SF.program = new Set();   // no Program chips for now: a saved Program filter is not restored
   SF.only = !!f.only_checked; SF.checked = new Set(f.checked_sites || []); renderSiteControls(tab);
   const pi = g.look_closer_site ? tab.sites.findIndex(x => x.name === g.look_closer_site) : -1; s.site = pi >= 0 ? pi : null;
   $('selNote').value = r.selection.note || '';

@@ -567,12 +567,13 @@ function start() {
   $('play').textContent = '❚❚ Pause';
   state.timer = setInterval(() => { const n = state.per[T().key] + 1; if (n > T().totals.length - 1) stop(); else go(n); }, +$('speed').value);
 }
+const SUBTITLE = {Vantor: 'Legion, WorldView-2/3, etc.'};   // a vendor's line under its tab, where the list of constellations is long
 function renderTabs() {
   $('tabs').replaceChildren(...DATA.tabs.map((t, i) => {
     const sw = el('i', {class: 'swatch'}); sw.style.background = t.palette.color;
     const plain = t.groups.filter(g => !g.parts);
     const b = el('button', {role: 'tab', 'aria-selected': i === state.tab, onclick: () => { if (t.hidden) return; stop(); state.tab = i; show(); }},
-      el('b', {}, sw, t.vendor), el('span', {text: plain.map(g => g.constellation).join(', ') + (t.pending ? ' · pending' : t.hidden ? ' · unavailable' : '')}));
+      el('b', {}, sw, t.vendor), el('span', {text: (SUBTITLE[t.vendor] || plain.map(g => g.constellation).join(', ')) + (t.pending ? ' · pending' : t.hidden ? ' · unavailable' : '')}));
     if (t.hidden) { b.classList.add('off'); b.title = 'Temporarily unavailable'; b.setAttribute('aria-disabled', 'true'); }
     if (i === state.tab) b.style.borderBottomColor = t.palette.color;
     return b;

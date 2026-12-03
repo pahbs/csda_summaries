@@ -42,6 +42,8 @@ PAGE = REPO / "html" / "archive_first_look.html"
 TEMPLATE = Path(__file__).with_name("archive_dashboard_template.html")
 LAND = Path(__file__).with_name("archive_dashboard_land.txt")
 INDEX = "index.json"   # the tab summaries, in DATA_DIR
+# Within a vendor, these constellations come first, in this order; the rest follow by name
+ORDER = {c: i for i, c in enumerate(["Legion", "WorldView", "GeoEye-1", "QuickBird", "IKONOS"])}
 # Vendors whose catalog access is not in place yet: a tab says so (here and on the density page) until their data arrive.
 PENDING_VENDORS = {
     "airbus": dict(vendor="Airbus", constellations=["Pléiades", "Pléiades Neo", "SPOT 6/7"], catalog="Airbus OneAtlas"),
@@ -152,6 +154,23 @@ VENDORS = {
         levels={}, csda_checked=False,
         scope="Vantor's own catalog (<code>wv02</code>, <code>wv03-vnir</code>): what has been collected. CSDA holds WorldView data in "
               "Earthdata CMR, which this tab does not check yet, so In CSDA is not shown. Added year by year, newest first."),
+    "vantor_heritage": dict(
+        vendor="Vantor", bands="",
+        acquisition="One catalog strip (Vantor catalog ID).",
+        footprint="One strip per acquisition in Vantor's catalog.",
+        cloud="For the whole strip, so a cloudy strip can still be clear over a small site.", cloud_scope="scene",
+        levels={}, csda_checked=False,
+        scope="Vantor's own catalog: what has been collected. This tab does not check what CSDA holds, so In CSDA is not shown.",
+        by_constellation={
+            "GeoEye-1": dict(bands="GeoEye-1: pan about 0.41 m, 4-band MS about 1.65 m, since 2008",
+                             scope="Vantor's own catalog (<code>ge01</code>): what has been collected. This tab does not check what "
+                                   "CSDA holds, so In CSDA is not shown."),
+            "QuickBird": dict(bands="QuickBird: pan about 0.61 m, 4-band MS about 2.4 m, 2001 to 2015",
+                              scope="Vantor's own catalog (<code>qb02</code>): what was collected. This tab does not check what "
+                                    "CSDA holds, so In CSDA is not shown."),
+            "IKONOS": dict(bands="IKONOS: pan about 0.82 m, 4-band MS about 3.2 m, 2000 to 2015",
+                           scope="Vantor's own catalog (<code>ik02</code>): what was collected. This tab does not check what "
+                                 "CSDA holds, so In CSDA is not shown.")}),
     # Ready for when catalog access starts (stac_providers.yaml: airbus, earthdaily); check these descriptions against real items then
     "airbus": dict(
         vendor="Airbus", bands="", csda_checked=False,
@@ -376,7 +395,7 @@ def build(page: Path = PAGE, data_base: str = data_repo.DATA_URL + "archive_firs
     convert_tabs(DATA_DIR)   # any tab still published as JSON records becomes column files first
     tabs = sorted((json.loads(p.read_text(encoding="utf-8")) for p in DATA_DIR.glob("*.json")
                    if p.name != INDEX and not p.name.endswith(".ids.json")),
-                  key=lambda t: (t["vendor"], t["constellation"]))   # a vendor's constellations side by side
+                  key=lambda t: (t["vendor"], ORDER.get(t["constellation"], len(ORDER)), t["constellation"]))   # a vendor's side by side
     for t in tabs:
         t["palette"] = vendor_palette(t["vendor"])
         t.pop("acqs", None)   # the page reads a tab's acquisitions from its column files when the tab is opened
