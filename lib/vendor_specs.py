@@ -671,6 +671,8 @@ ORBIT_INCLINATION = {
     ("Legion", "LG-6"): (45.0, "Maxar: mid-inclination orbit, 45°, 4 planes (Legion 3-6)"),
     ("ImageSat", "EROS-C3"): (139.3, "tracking data (NORAD 54880): retrograde, 139.3°"),
     ("ISS", "DESIS"): (51.6, "ISS orbit"),
+    ("ISS", "EMIT"): (51.6, "ISS orbit"),
+    ("ISS", "PHyTIR"): (51.6, "ISS orbit (ECOSTRESS)"),
     ("Global", "Gen 2"): (42.0, "eoPortal: BlackSky drifting orbits, ~430 km, 42°"),
     ("Global", "Gen 3"): (59.0, "launch reports: first Gen-3 at 470 km, 59° (a later one at 42°)"),
 }

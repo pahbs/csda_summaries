@@ -1,0 +1,190 @@
+sheet_rows,sensors,column,field,current,proposed,source,source_url,note,change
+94,ISS EMIT,A,Sensor Name,(empty),EMIT,agency page,https://earth.jpl.nasa.gov/emit/instrument/specifications,Earth Surface Mineral Dust Source Investigation imaging spectrometer,True
+94,ISS EMIT,B,Constellation/Platform,(empty),ISS,agency page,https://earth.jpl.nasa.gov/emit/instrument/specifications,,True
+94,ISS EMIT,C,Launch Date,(empty),2022-07-14,computed,,SpaceX CRS-25,True
+94,ISS EMIT,F,Branded Name,(empty),EMIT,agency page,https://earth.jpl.nasa.gov/emit/instrument/specifications,,True
+94,ISS EMIT,G,Reference,(empty),https://earth.jpl.nasa.gov/emit/instrument/specifications,agency page,https://earth.jpl.nasa.gov/emit/instrument/specifications,,True
+94,ISS EMIT,H,Affiliation,(empty),US Agency,computed,,as for MODIS and VIIRS,True
+94,ISS EMIT,I,Sector,(empty),Civil,computed,,,True
+94,ISS EMIT,J,Mission Status,(empty),Operational,agency page,https://earth.jpl.nasa.gov/emit/,"extended mission, data through at least 2026",True
+94,ISS EMIT,K,Satellite Size Class,(empty),Hosted Payload,computed,,as for DESIS,True
+94,ISS EMIT,M,Orbit Type,(empty),Inclined LEO,computed,,"ISS orbit, 51.6°",True
+94,ISS EMIT,N,Orbit Altitude (km),(empty),400,computed,,"ISS, as for DESIS",True
+94,ISS EMIT,O,Orbit Period (min),(empty),93,computed,,as for DESIS,True
+94,ISS EMIT,Q,Swath Width (km),(empty),75,agency page,https://pubs.usgs.gov/publication/ofr20211030R/full,USGS characterization: 70 km; about 75 km at the equator (Earth Engine catalog),True
+94,ISS EMIT,T,Scanner Type,(empty),Pushbroom,agency page,https://earth.jpl.nasa.gov/emit/instrument/specifications,,True
+94,ISS EMIT,U,Acquisition Strategy,(empty),Monitoring,computed,,"collects over arid land (dust source regions) and other land on a schedule, not on customer request",True
+94,ISS EMIT,V,n satellites,(empty),1,computed,,,True
+94,ISS EMIT,AA,MS GSD Nadir (m),(empty),60,agency page,https://earth.jpl.nasa.gov/emit/instrument/specifications,,True
+94,ISS EMIT,AB,SWIR GSD Nadir (m),(empty),60,agency page,https://earth.jpl.nasa.gov/emit/instrument/specifications,,True
+94,ISS EMIT,AJ,"Agility (off-nadir, ± degrees )",(empty),0,computed,,fixed nadir pointing,True
+94,ISS EMIT,AK,Stereo Capability,(empty),No,computed,,,True
+94,ISS EMIT,AL,DEM Generation,(empty),No,computed,,,True
+94,ISS EMIT,CF,Hypersp Min (µm),(empty),381,agency page,https://www.earthdata.nasa.gov/data/instruments/emit-imaging-spectrometer/spectral-bands,"nm, as in the other hyperspectral rows",True
+94,ISS EMIT,CG,Hypersp Max (µm),(empty),2493,agency page,https://www.earthdata.nasa.gov/data/instruments/emit-imaging-spectrometer/spectral-bands,nm,True
+94,ISS EMIT,CH,Spectral Resolution (µm),(empty),0.0074,agency page,https://www.earthdata.nasa.gov/data/instruments/emit-imaging-spectrometer/spectral-bands,~7.4 nm sampling,True
+94,ISS EMIT,CI,Total Bands (MS),(empty),285,agency page,https://www.earthdata.nasa.gov/data/instruments/emit-imaging-spectrometer/spectral-bands,,True
+94,ISS EMIT,CJ,Total Bands,(empty),285,agency page,https://www.earthdata.nasa.gov/data/instruments/emit-imaging-spectrometer/spectral-bands,,True
+94,ISS EMIT,CK,Notes,(empty),"Imaging spectrometer on the ISS: 285 bands, 381-2493 nm at about 7.4 nm sampling, 60 m ground sample. Swath 70-75 km (USGS 70 km; about 75 km at the equator). Fixed nadir pointing; collects over arid land (mineral dust source regions) and other targets on a schedule. ISS orbit, 51.6°: nothing poleward of about 52°. Extended mission, collecting through at least 2026. Hypersp Min/Max entered in nm, as in the other hyperspectral rows.",agency page,https://earth.jpl.nasa.gov/emit/instrument/specifications,,True
+95,ISS PHyTIR,A,Sensor Name,(empty),PHyTIR,agency page,https://ecostress.jpl.nasa.gov/,Prototype HyspIRI Thermal Infrared Radiometer,True
+95,ISS PHyTIR,B,Constellation/Platform,(empty),ISS,agency page,https://ecostress.jpl.nasa.gov/,,True
+95,ISS PHyTIR,C,Launch Date,(empty),2018-06-29,agency page,https://space.oscar.wmo.int/satellites/view/iss_ecostress,,True
+95,ISS PHyTIR,F,Branded Name,(empty),ECOSTRESS,agency page,https://ecostress.jpl.nasa.gov/,,True
+95,ISS PHyTIR,G,Reference,(empty),https://ecostress.jpl.nasa.gov/,agency page,https://ecostress.jpl.nasa.gov/,,True
+95,ISS PHyTIR,H,Affiliation,(empty),US Agency,computed,,,True
+95,ISS PHyTIR,I,Sector,(empty),Civil,computed,,,True
+95,ISS PHyTIR,J,Mission Status,(empty),Operational,agency page,https://eospso.nasa.gov/missions/ecosystem-spaceborne-thermal-radiometer-experiment-space-station-evi-2,"extended mission; operations approved through FY2026, possibly to FY2029",True
+95,ISS PHyTIR,K,Satellite Size Class,(empty),Hosted Payload,computed,,as for DESIS,True
+95,ISS PHyTIR,M,Orbit Type,(empty),Inclined LEO,computed,,"ISS orbit, 51.6°",True
+95,ISS PHyTIR,N,Orbit Altitude (km),(empty),400,computed,,"ISS, as for DESIS",True
+95,ISS PHyTIR,O,Orbit Period (min),(empty),93,computed,,as for DESIS,True
+95,ISS PHyTIR,Q,Swath Width (km),(empty),384,agency page,https://ecostress.jpl.nasa.gov/downloads/other/ECOSTRESS_overview.pdf,53° cross-track scan,True
+95,ISS PHyTIR,T,Scanner Type,(empty),Whiskbroom,agency page,https://ecostress.jpl.nasa.gov/downloads/other/ECOSTRESS_overview.pdf,rotating scan mirror,True
+95,ISS PHyTIR,U,Acquisition Strategy,(empty),Monitoring,computed,,maps land on a schedule,True
+95,ISS PHyTIR,V,n satellites,(empty),1,computed,,,True
+95,ISS PHyTIR,AC,TIR GSD Nadir (m),(empty),70,agency page,https://ecostress.jpl.nasa.gov/downloads/other/ECOSTRESS_overview.pdf,"69 x 38 m native, products at 70 m",True
+95,ISS PHyTIR,AJ,"Agility (off-nadir, ± degrees )",(empty),0,computed,,fixed pointing,True
+95,ISS PHyTIR,AK,Stereo Capability,(empty),No,computed,,,True
+95,ISS PHyTIR,AL,DEM Generation,(empty),No,computed,,,True
+95,ISS PHyTIR,CI,Total Bands (MS),(empty),6,agency page,https://ecostress.jpl.nasa.gov/downloads/other/ECOSTRESS_overview.pdf,5 thermal + 1 SWIR (geolocation),True
+95,ISS PHyTIR,CJ,Total Bands,(empty),6,computed,,,True
+95,ISS PHyTIR,CK,Notes,(empty),"Thermal radiometer on the ISS: 5 thermal bands centered at 8.29, 8.78, 9.20, 10.49 and 12.09 µm plus a 1.6 µm band used for geolocation; 69 x 38 m native, products at 70 m; 384 km swath from a 53° cross-track scan. Since 2019 most scenes are collected in 3 thermal bands (8.78, 10.49, 12.09 µm) to save data volume. ISS orbit, 51.6°: nothing poleward of about 52°. Band edges not entered: the TIR columns would need each band's width.",agency page,https://ecostress.jpl.nasa.gov/,,True
+96,Terra ASTER,A,Sensor Name,(empty),ASTER,agency page,https://asterweb.jpl.nasa.gov/,Advanced Spaceborne Thermal Emission and Reflection Radiometer,True
+96,Terra ASTER,B,Constellation/Platform,(empty),Terra,agency page,https://asterweb.jpl.nasa.gov/,,True
+96,Terra ASTER,C,Launch Date,(empty),1999-12-18,computed,,as for Terra MODIS,True
+96,Terra ASTER,E,End Date,(empty),2026-12-01,agency page,https://www.earthdata.nasa.gov/data/alerts-outages/new-terra-observations-ended-december-1-2026,"Terra ceased acquiring new data on December 1, 2026",True
+96,Terra ASTER,F,Branded Name,(empty),ASTER,agency page,https://asterweb.jpl.nasa.gov/,,True
+96,Terra ASTER,G,Reference,(empty),https://asterweb.jpl.nasa.gov/,agency page,https://asterweb.jpl.nasa.gov/,,True
+96,Terra ASTER,H,Affiliation,(empty),US Agency,computed,,built by Japan (METI); data from NASA LP DAAC and Japan,True
+96,Terra ASTER,I,Sector,(empty),Civil,computed,,,True
+96,Terra ASTER,J,Mission Status,(empty),Retired,agency page,https://www.earthdata.nasa.gov/data/alerts-outages/new-terra-observations-ended-december-1-2026,,True
+96,Terra ASTER,K,Satellite Size Class,(empty),Large,computed,,"Terra, as for Terra MODIS",True
+96,Terra ASTER,M,Orbit Type,(empty),Sun-synchronous,computed,,,True
+96,Terra ASTER,N,Orbit Altitude (km),(empty),705,computed,,as for Terra MODIS,True
+96,Terra ASTER,O,Orbit Period (min),(empty),99,computed,,as for Terra MODIS,True
+96,Terra ASTER,Q,Swath Width (km),(empty),60,agency page,https://asterweb.jpl.nasa.gov/,,True
+96,Terra ASTER,S,Approx. Instrument Duty Cycle (min/orbit),(empty),~8,agency page,https://asterweb.jpl.nasa.gov/,about 8% of each orbit for VNIR and SWIR (16% for TIR),True
+96,Terra ASTER,T,Scanner Type,(empty),Pushbroom,agency page,https://asterweb.jpl.nasa.gov/,VNIR and SWIR pushbroom; TIR whiskbroom,True
+96,Terra ASTER,U,Acquisition Strategy,(empty),Tasking,agency page,https://asterweb.jpl.nasa.gov/,"scheduled acquisitions, including user requests",True
+96,Terra ASTER,V,n satellites,(empty),1,computed,,,True
+96,Terra ASTER,AA,MS GSD Nadir (m),(empty),15,agency page,https://asterweb.jpl.nasa.gov/,,True
+96,Terra ASTER,AB,SWIR GSD Nadir (m),(empty),30,agency page,https://asterweb.jpl.nasa.gov/,,True
+96,Terra ASTER,AC,TIR GSD Nadir (m),(empty),90,agency page,https://asterweb.jpl.nasa.gov/,,True
+96,Terra ASTER,AJ,"Agility (off-nadir, ± degrees )",(empty),24,agency page,https://asterweb.jpl.nasa.gov/,VNIR ±24° cross-track; SWIR and TIR ±8.55°,True
+96,Terra ASTER,AK,Stereo Capability,(empty),Yes,agency page,https://asterweb.jpl.nasa.gov/,band 3B looks backward,True
+96,Terra ASTER,AL,DEM Generation,(empty),Yes,agency page,https://asterweb.jpl.nasa.gov/,ASTER GDEM,True
+96,Terra ASTER,BB,Green1 Min (nm),(empty),520,agency page,https://asterweb.jpl.nasa.gov/,band 1,True
+96,Terra ASTER,BC,Green1 Max (nm),(empty),600,agency page,https://asterweb.jpl.nasa.gov/,,True
+96,Terra ASTER,BH,Red Min (nm),(empty),630,agency page,https://asterweb.jpl.nasa.gov/,band 2,True
+96,Terra ASTER,BI,Red Max (nm),(empty),690,agency page,https://asterweb.jpl.nasa.gov/,,True
+96,Terra ASTER,BP,NIR Min (nm),(empty),780,agency page,https://asterweb.jpl.nasa.gov/,band 3N/3B,True
+96,Terra ASTER,BQ,NIR Max (nm),(empty),860,agency page,https://asterweb.jpl.nasa.gov/,,True
+96,Terra ASTER,BX,SWIR1 Min (nm),(empty),1600,agency page,https://asterweb.jpl.nasa.gov/,band 4,True
+96,Terra ASTER,BY,SWIR1 Max (nm),(empty),1700,agency page,https://asterweb.jpl.nasa.gov/,,True
+96,Terra ASTER,BZ,SWIR2 Min (nm),(empty),2145,agency page,https://asterweb.jpl.nasa.gov/,bands 5-9 together,True
+96,Terra ASTER,CA,SWIR2 Max (nm),(empty),2430,agency page,https://asterweb.jpl.nasa.gov/,,True
+96,Terra ASTER,CB,TIRLWIR1 Min (µm),(empty),8.125,agency page,https://asterweb.jpl.nasa.gov/,bands 10-12 together,True
+96,Terra ASTER,CC,TIRLWIR1 Max (µm),(empty),9.275,agency page,https://asterweb.jpl.nasa.gov/,,True
+96,Terra ASTER,CD,TIRLWIR2 Min (µm),(empty),10.25,agency page,https://asterweb.jpl.nasa.gov/,bands 13-14,True
+96,Terra ASTER,CE,TIRLWIR2 Max (µm),(empty),11.65,agency page,https://asterweb.jpl.nasa.gov/,,True
+96,Terra ASTER,CI,Total Bands (MS),(empty),14,agency page,https://asterweb.jpl.nasa.gov/,3 VNIR + 6 SWIR + 5 TIR,True
+96,Terra ASTER,CJ,Total Bands,(empty),15,agency page,https://asterweb.jpl.nasa.gov/,with band 3B,True
+96,Terra ASTER,CK,Notes,(empty),"On Terra with MODIS: VNIR 3 bands at 15 m plus band 3B looking backward for stereo (ASTER GDEM), SWIR 6 bands at 30 m (failed in 2008: no usable SWIR since), TIR 5 bands at 90 m. Pointing ±24° cross-track for VNIR, ±8.55° for SWIR and TIR. Tasked: about 8% of each orbit for VNIR/SWIR, 16% for TIR. Built by Japan (METI); data from NASA LP DAAC and Japan. Terra stopped acquiring new data on 1 Dec 2026. SWIR2 Min/Max span bands 5-9; TIRLWIR1 bands 10-12, TIRLWIR2 bands 13-14.",agency page,https://asterweb.jpl.nasa.gov/,,True
+97,EO-1 Hyperion,A,Sensor Name,(empty),Hyperion,agency page,https://www.usgs.gov/centers/eros/eo-1-sensors,,True
+97,EO-1 Hyperion,B,Constellation/Platform,(empty),EO-1,agency page,https://www.usgs.gov/centers/eros/eo-1-sensors,Earth Observing-1,True
+97,EO-1 Hyperion,C,Launch Date,(empty),2000-11-21,agency page,https://data.nasa.gov/dataset/eo-1-hyperion,,True
+97,EO-1 Hyperion,E,End Date,(empty),2017-03-30,agency page,https://www.usgs.gov/centers/eros/eo-1-sensors,decommissioned March 2017,True
+97,EO-1 Hyperion,F,Branded Name,(empty),Hyperion,agency page,https://www.usgs.gov/centers/eros/eo-1-sensors,,True
+97,EO-1 Hyperion,G,Reference,(empty),https://www.usgs.gov/centers/eros/eo-1-sensors,agency page,https://www.usgs.gov/centers/eros/eo-1-sensors,,True
+97,EO-1 Hyperion,H,Affiliation,(empty),US Agency,computed,,,True
+97,EO-1 Hyperion,I,Sector,(empty),Civil,computed,,,True
+97,EO-1 Hyperion,J,Mission Status,(empty),Retired,agency page,https://www.usgs.gov/centers/eros/eo-1-sensors,,True
+97,EO-1 Hyperion,M,Orbit Type,(empty),Sun-synchronous,computed,,"flew one minute behind Landsat 7, later drifted",True
+97,EO-1 Hyperion,N,Orbit Altitude (km),(empty),705,computed,,"as Landsat 7, at the start",True
+97,EO-1 Hyperion,O,Orbit Period (min),(empty),99,computed,,,True
+97,EO-1 Hyperion,Q,Swath Width (km),(empty),7.6,secondary,https://www.ugpti.org/smartse/research/citations/downloads/Pearlman-Hyperion_IEEE-2001.pdf,TRW: 7.6 km (7.5 km in a 2007 paper),True
+97,EO-1 Hyperion,T,Scanner Type,(empty),Pushbroom,secondary,https://www.ugpti.org/smartse/research/citations/downloads/Pearlman-Hyperion_IEEE-2001.pdf,,True
+97,EO-1 Hyperion,U,Acquisition Strategy,(empty),Tasking,agency page,https://www.usgs.gov/centers/eros/eo-1-sensors,,True
+97,EO-1 Hyperion,V,n satellites,(empty),1,computed,,,True
+97,EO-1 Hyperion,AA,MS GSD Nadir (m),(empty),30,agency page,https://www.usgs.gov/centers/eros/eo-1-sensors,,True
+97,EO-1 Hyperion,AB,SWIR GSD Nadir (m),(empty),30,agency page,https://www.usgs.gov/centers/eros/eo-1-sensors,,True
+97,EO-1 Hyperion,AK,Stereo Capability,(empty),No,computed,,,True
+97,EO-1 Hyperion,AL,DEM Generation,(empty),No,computed,,,True
+97,EO-1 Hyperion,CF,Hypersp Min (µm),(empty),357,secondary,https://www.ugpti.org/smartse/research/citations/downloads/Pearlman-Hyperion_IEEE-2001.pdf,"nm, as in the other hyperspectral rows",True
+97,EO-1 Hyperion,CG,Hypersp Max (µm),(empty),2576,secondary,https://www.ugpti.org/smartse/research/citations/downloads/Pearlman-Hyperion_IEEE-2001.pdf,nm,True
+97,EO-1 Hyperion,CH,Spectral Resolution (µm),(empty),0.010,secondary,https://www.ugpti.org/smartse/research/citations/downloads/Pearlman-Hyperion_IEEE-2001.pdf,10 nm,True
+97,EO-1 Hyperion,CI,Total Bands (MS),(empty),242,secondary,https://www.ugpti.org/smartse/research/citations/downloads/Pearlman-Hyperion_IEEE-2001.pdf,"242 bands, about 198 calibrated",True
+97,EO-1 Hyperion,CJ,Total Bands,(empty),242,secondary,https://www.ugpti.org/smartse/research/citations/downloads/Pearlman-Hyperion_IEEE-2001.pdf,,True
+97,EO-1 Hyperion,CK,Notes,(empty),"First spaceborne imaging spectrometer for land: 242 bands, 357-2576 nm at 10 nm (about 198 calibrated; 220 often quoted), 30 m, 7.6 km swath. On EO-1, NASA New Millennium Program technology mission, flying one minute behind Landsat 7, later in a lower drifting orbit; tasked; decommissioned March 2017. Hypersp Min/Max entered in nm, as in the other hyperspectral rows.",agency page,https://www.usgs.gov/centers/eros/eo-1-sensors,,True
+98,EO-1 ALI,A,Sensor Name,(empty),ALI,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,Advanced Land Imager,True
+98,EO-1 ALI,B,Constellation/Platform,(empty),EO-1,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,C,Launch Date,(empty),2000-11-21,agency page,https://data.nasa.gov/dataset/eo-1-hyperion,,True
+98,EO-1 ALI,E,End Date,(empty),2017-03-30,agency page,https://www.usgs.gov/centers/eros/eo-1-sensors,decommissioned March 2017,True
+98,EO-1 ALI,F,Branded Name,(empty),ALI,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,G,Reference,(empty),https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,H,Affiliation,(empty),US Agency,computed,,,True
+98,EO-1 ALI,I,Sector,(empty),Civil,computed,,,True
+98,EO-1 ALI,J,Mission Status,(empty),Retired,agency page,https://www.usgs.gov/centers/eros/eo-1-sensors,,True
+98,EO-1 ALI,M,Orbit Type,(empty),Sun-synchronous,computed,,,True
+98,EO-1 ALI,N,Orbit Altitude (km),(empty),705,computed,,"as Landsat 7, at the start",True
+98,EO-1 ALI,O,Orbit Period (min),(empty),99,computed,,,True
+98,EO-1 ALI,Q,Swath Width (km),(empty),37,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,USGS: 37 km (TRW: 36 km),True
+98,EO-1 ALI,T,Scanner Type,(empty),Pushbroom,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,U,Acquisition Strategy,(empty),Tasking,agency page,https://www.usgs.gov/centers/eros/eo-1-sensors,,True
+98,EO-1 ALI,V,n satellites,(empty),1,computed,,,True
+98,EO-1 ALI,Z,Pan GSD Nadir (m),(empty),10,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,AA,MS GSD Nadir (m),(empty),30,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,AB,SWIR GSD Nadir (m),(empty),30,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,AK,Stereo Capability,(empty),No,computed,,,True
+98,EO-1 ALI,AL,DEM Generation,(empty),No,computed,,,True
+98,EO-1 ALI,AT,Pan Min (nm),(empty),480,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,AU,Pan Max (nm),(empty),690,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,AV,Coastal Min (nm),(empty),433,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,MS-1p,True
+98,EO-1 ALI,AW,Coastal Max (nm),(empty),453,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,AX,Blue Min (nm),(empty),450,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,MS-1,True
+98,EO-1 ALI,AY,Blue Max (nm),(empty),515,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,BB,Green1 Min (nm),(empty),525,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,MS-2,True
+98,EO-1 ALI,BC,Green1 Max (nm),(empty),605,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,BH,Red Min (nm),(empty),630,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,MS-3,True
+98,EO-1 ALI,BI,Red Max (nm),(empty),690,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,BP,NIR Min (nm),(empty),775,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,MS-4,True
+98,EO-1 ALI,BQ,NIR Max (nm),(empty),805,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,BR,NIR2 Min (nm),(empty),845,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,MS-4p,True
+98,EO-1 ALI,BS,NIR2 Max (nm),(empty),890,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,BX,SWIR1 Min (nm),(empty),1550,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,MS-5,True
+98,EO-1 ALI,BY,SWIR1 Max (nm),(empty),1750,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,BZ,SWIR2 Min (nm),(empty),2080,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,MS-7,True
+98,EO-1 ALI,CA,SWIR2 Max (nm),(empty),2350,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,CI,Total Bands (MS),(empty),9,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+98,EO-1 ALI,CJ,Total Bands,(empty),10,agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,with pan,True
+98,EO-1 ALI,CK,Notes,(empty),"Advanced Land Imager on EO-1: the technology demonstrator for Landsat 8 OLI. Pan 10 m, 9 multispectral bands at 30 m, 37 km swath. Band MS-5p (1200-1300 nm) has no column here. Tasked; decommissioned March 2017.",agency page,https://www.usgs.gov/centers/eros/science/usgs-eros-archive-earth-observing-one-eo-1-ali,,True
+99,PRISMA HSI/PAN,A,Sensor Name,(empty),HSI/PAN,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,hyperspectral imager and panchromatic camera,True
+99,PRISMA HSI/PAN,B,Constellation/Platform,(empty),PRISMA,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,PRecursore IperSpettrale della Missione Applicativa,True
+99,PRISMA HSI/PAN,C,Launch Date,(empty),2019-03-22,secondary,https://en.wikipedia.org/wiki/PRISMA_(spacecraft),Vega VV14,True
+99,PRISMA HSI/PAN,F,Branded Name,(empty),PRISMA,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,,True
+99,PRISMA HSI/PAN,G,Reference,(empty),https://www.eoportal.org/satellite-missions/prisma-hyperspectral,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,,True
+99,PRISMA HSI/PAN,H,Affiliation,(empty),ASI,computed,,Italian Space Agency,True
+99,PRISMA HSI/PAN,I,Sector,(empty),Civil,computed,,,True
+99,PRISMA HSI/PAN,J,Mission Status,(empty),Operational,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,,True
+99,PRISMA HSI/PAN,K,Satellite Size Class,(empty),Medium,computed,,follows from ~830 kg,True
+99,PRISMA HSI/PAN,L,Weight Range (kg),(empty),~830,secondary,https://en.wikipedia.org/wiki/PRISMA_(spacecraft),launch mass (ESA: 827 kg dry),True
+99,PRISMA HSI/PAN,M,Orbit Type,(empty),Sun-synchronous,agency page,https://earth.esa.int/eogateway/documents/20142/2982981/9_LopintoE_v1.pdf/f78ba4ef-28c5-7d0e-85c9-642f72d6fdbe,10:30 descending node,True
+99,PRISMA HSI/PAN,N,Orbit Altitude (km),(empty),615,secondary,https://pmc.ncbi.nlm.nih.gov/articles/PMC7471993/table/sensors-20-04553-t001,ESA and Leonardo give about 620 km,True
+99,PRISMA HSI/PAN,O,Orbit Period (min),(empty),~97,computed,,circular orbit at 615 km,True
+99,PRISMA HSI/PAN,Q,Swath Width (km),(empty),30,secondary,https://pmc.ncbi.nlm.nih.gov/articles/PMC7471993/table/sensors-20-04553-t001,,True
+99,PRISMA HSI/PAN,T,Scanner Type,(empty),Pushbroom,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,,True
+99,PRISMA HSI/PAN,U,Acquisition Strategy,(empty),Tasking,secondary,https://arxiv.org/pdf/2310.13627,mostly on demand,True
+99,PRISMA HSI/PAN,V,n satellites,(empty),1,computed,,,True
+99,PRISMA HSI/PAN,Z,Pan GSD Nadir (m),(empty),5,secondary,https://pmc.ncbi.nlm.nih.gov/articles/PMC7471993/table/sensors-20-04553-t001,,True
+99,PRISMA HSI/PAN,AA,MS GSD Nadir (m),(empty),30,secondary,https://pmc.ncbi.nlm.nih.gov/articles/PMC7471993/table/sensors-20-04553-t001,,True
+99,PRISMA HSI/PAN,AB,SWIR GSD Nadir (m),(empty),30,secondary,https://pmc.ncbi.nlm.nih.gov/articles/PMC7471993/table/sensors-20-04553-t001,,True
+99,PRISMA HSI/PAN,AK,Stereo Capability,(empty),No,computed,,,True
+99,PRISMA HSI/PAN,AL,DEM Generation,(empty),No,computed,,,True
+99,PRISMA HSI/PAN,AT,Pan Min (nm),(empty),400,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,,True
+99,PRISMA HSI/PAN,AU,Pan Max (nm),(empty),700,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,,True
+99,PRISMA HSI/PAN,CF,Hypersp Min (µm),(empty),400,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,"nm, as in the other hyperspectral rows",True
+99,PRISMA HSI/PAN,CG,Hypersp Max (µm),(empty),2505,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,nm,True
+99,PRISMA HSI/PAN,CH,Spectral Resolution (µm),(empty),0.012,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,12 nm or finer,True
+99,PRISMA HSI/PAN,CI,Total Bands (MS),(empty),239,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,66 VNIR + 173 SWIR (some sources: 240),True
+99,PRISMA HSI/PAN,CJ,Total Bands,(empty),240,secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,with pan,True
+99,PRISMA HSI/PAN,CK,Notes,(empty),"Italian Space Agency hyperspectral mission: 239 bands (66 VNIR 400-1010 nm, 173 SWIR 920-2505 nm, 12 nm or finer; some sources count 240) at 30 m, plus a 5 m panchromatic band (400-700 nm); 30 km swath. SSO about 615-620 km, 10:30 descending node; revisit under 29 days, re-look under 7 days with pointing; acquisitions mostly on demand. Hypersp Min/Max entered in nm, as in the other hyperspectral rows. PRISMA Second Generation planned (about 2029).",secondary,https://www.eoportal.org/satellite-missions/prisma-hyperspectral,,True
