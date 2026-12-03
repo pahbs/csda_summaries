@@ -1,0 +1,8 @@
+sheet_rows,sensors,column,field,current,proposed,source,source_url,note,change
+28,FireSat MS IR Rad,CY,VNIR Bands,(empty),2,secondary,https://www.eoportal.org/satellite-missions/firesat,"red and near-infrared (six channels: red, NIR, SWIR, two MWIR, LWIR)",True
+28,FireSat MS IR Rad,CZ,SWIR Bands,(empty),1,secondary,https://www.eoportal.org/satellite-missions/firesat,,True
+28,FireSat MS IR Rad,DA,Thermal Bands,(empty),3,secondary,https://www.eoportal.org/satellite-missions/firesat,two MWIR channels (one attenuated for hot fires) and one LWIR; Earth Fire Alliance counts 6 channels in 5 bands,True
+28,FireSat MS IR Rad,AA,MS GSD Nadir (m),(empty),50,vendor page,https://earthfirealliance.org/news-article/first-wildfire-images-from-firesat-protoflight/,"50 m at nadir, about 80 m on average, 150 m at the swath edge (Buma et al. 2026)",True
+28,FireSat MS IR Rad,AB,SWIR GSD Nadir (m),(empty),50,vendor page,https://earthfirealliance.org/news-article/first-wildfire-images-from-firesat-protoflight/,all six channels at the same resolution,True
+28,FireSat MS IR Rad,AC,TIR GSD Nadir (m),(empty),50,vendor page,https://earthfirealliance.org/news-article/first-wildfire-images-from-firesat-protoflight/,all six channels at the same resolution,True
+28,FireSat MS IR Rad,Q,Swath Width (km),14,1500,vendor page,https://earthfirealliance.org/news-article/first-wildfire-images-from-firesat-protoflight/,"1,500 km observation swath (eoPortal, Earth Fire Alliance); the sheet had 14",True
