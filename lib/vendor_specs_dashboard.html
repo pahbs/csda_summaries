@@ -786,7 +786,7 @@ function fmGo() {
 
 // ---------- spectral response ----------
 const RS_BANDS = {Pan: '#bebebe', Coastal: '#4f3a89', Blue: '#1f78b4', Green: '#33a02c', Yellow: '#ffd92f', Red: '#e31a1c',
-  RedEdge: '#b15928', NIR: '#cd5c5c', Cirrus: '#4682b4', SWIR: '#4682b4', Hyperspectral: '#2a9d8f'};   // as in build_rsr_db.ipynb
+  RedEdge: '#b15928', NIR: '#cd5c5c', Cirrus: '#4682b4', SWIR: '#4682b4'};   // as in build_rsr_db.ipynb; hyperspectral bands take their region's color
 // Thermal regions: theme tokens (one validated set per theme), in spectral order
 const RS_TIR = {'MWIR 3–5 µm': 'var(--t-mwir)', 'Water vapor 6–8 µm': 'var(--t-wv)', 'LWIR 8–10 µm': 'var(--t-l8)',
   'LWIR ~11 µm': 'var(--t-l11)', 'LWIR ~12 µm': 'var(--t-l12)', 'CO₂ 13–14.5 µm': 'var(--t-co2)'};

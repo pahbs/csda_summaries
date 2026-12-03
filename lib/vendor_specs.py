@@ -1329,7 +1329,7 @@ RSR_GROUPS = {   # dashboard constellation groups each RSR panel belongs to, so 
     "Aleph-1": [f"Satellogic Mark {m}" for m in ("I", "II", "III", "IV", "V")], "GeoEye": ["GeoEye-1"], "Legion": ["Legion"],
     "QuickBird": ["QuickBird"], "WV2": ["WorldView-2"], "WV3": ["WorldView-3"], "MODIS": ["MODIS"], "VIIRS": ["VIIRS"],
     "Sentinel-3": ["Sentinel-3"], "Landsat 5": ["Landsat 5"], "Landsat 7": ["Landsat 7"], "Tanager": ["Tanager"],
-    "Firefly": ["Pixxel Firefly"], "VanZyl": ["Hydrosat VanZyl"]}
+    "Firefly": ["Pixxel Firefly"], "VanZyl": ["Hydrosat VanZyl"], "PACE": ["PACE"]}
 
 
 def rsr_curves(path: str = RSR_CSV) -> Optional[dict]:
@@ -1384,7 +1384,10 @@ def rsr_curves(path: str = RSR_CSV) -> Optional[dict]:
                 half = w[r >= r.max() / 2]
                 s = 1000 if tir else 100                  # simplification tolerance 3 nm thermal, 0.3 nm otherwise
                 line = np.array(LineString(np.c_[w / s, r]).simplify(0.003).coords)
-                g = next(lb for top, lb in RSR_THERMAL if center < top) if tir else "Hyperspectral" if modeled else group(band, center)
+                # hyperspectral bands (modeled, or measured and named HSI*) take the region of their center, so they share the
+                # multispectral colors
+                g = (next(lb for top, lb in RSR_THERMAL if center < top) if tir else
+                     next(lb for top, lb in RSR_REGIONS if center < top) if modeled or band.startswith("HSI") else group(band, center))
                 (thermal if tir else curves).append(dict(
                     p=i, sensor=sensor, band=label, group=g, center=round(center, 1), fwhm=round(float(half.max() - half.min()), 1),
                     w=[round(v * s, 1) for v in line[:, 0]], r=[round(v, 3) for v in line[:, 1]]))

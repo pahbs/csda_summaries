@@ -1,0 +1,3 @@
+sheet_rows,sensors,column,field,current,proposed,source,source_url,note,change
+86,Terra MODIS,E,End Date,(empty),2026-12-01,agency page,https://www.earthdata.nasa.gov/data/alerts-outages/new-terra-observations-ended-december-1-2026,"NASA's Terra mission ceased acquiring new data on December 1, 2026 (Earthdata data alert, 2 Dec 2026)",True
+86,Terra MODIS,J,Mission Status,Operational,Retired,agency page,https://www.earthdata.nasa.gov/data/alerts-outages/new-terra-observations-ended-december-1-2026,historical data remain available,True
