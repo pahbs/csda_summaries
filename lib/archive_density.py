@@ -47,11 +47,13 @@ VENDORS = {
                    guide="One catalog strip (Vantor catalog ID) counts once. Strips are not merged into passes: a satellite collects "
                          "strip after strip along an orbit, so merging by time would join a whole orbit into one. This is Vantor's "
                          "own catalog, so it shows what was collected, not what CSDA holds."),
-    "worldview": dict(provider="vantor", collections=["wv02", "wv03-vnir"], vendor="Vantor", constellation="WorldView", unit="strip",
-                      guide="One catalog strip (Vantor catalog ID) counts once, from Vantor's own catalog. WorldView-3 is its VNIR "
-                            "collection (wv03-vnir)."),
-    "geoeye": dict(provider="vantor", collections=["ge01"], vendor="Vantor", constellation="GeoEye", unit="strip",
-                   guide="One catalog strip (Vantor catalog ID) counts once, from Vantor's own catalog (collection ge01)."),
+    "worldview": dict(provider="vantor", collections=["wv01", "wv02", "wv03-vnir", "wv04"], vendor="Vantor", constellation="WorldView",
+                      unit="strip", start="2007-09",
+                      guide="One catalog strip (Vantor catalog ID) counts once, from Vantor's own catalog: WorldView-1 (from late 2007), "
+                            "-2 (from late 2009), -3 (from 2014; its VNIR collection, wv03-vnir) and -4 (late 2016 to early 2019)."),
+    "geoeye": dict(provider="vantor", collections=["ge01"], vendor="Vantor", constellation="GeoEye", unit="strip", start="2008-09",
+                   guide="One catalog strip (Vantor catalog ID) counts once, from Vantor's own catalog (collection ge01). "
+                         "GeoEye-1 has collected since late 2008."),
     "quickbird": dict(provider="vantor", collections=["qb02"], vendor="Vantor", constellation="QuickBird", unit="strip", start="2001-10",
                       guide="One catalog strip (Vantor catalog ID) counts once, from Vantor's own catalog (collection qb02). "
                             "QuickBird collected from late 2001 to early 2015."),
