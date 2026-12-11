@@ -74,7 +74,9 @@ START = "2020-01-01"   # unless the vendor sets its own start
 
 
 def _for_page(vendor: str, gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
-    """What the notebooks publish from the search: the same filters and names."""
+    """What the notebooks publish from the search: the same filters and names. Every row is named again by the current
+    sensor_catalog.yaml (cached rows keep the names of the rules they were fetched under), so each satellite is its own sensor."""
+    gdf = multistac.resolve_sensors(gdf)
     if vendor == "satellogic":   # Satellogic product version 1 and later; earlier ones are superseded
         version = gdf["satl:product_version"].astype(str).str.split(".").str[0]
         return gdf[gdf.provider.eq("csda") | (pd.to_numeric(version, errors="coerce") >= 1)]
@@ -83,11 +85,7 @@ def _for_page(vendor: str, gdf: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     if vendor == "planet":
         ps = gdf.collection.eq("PSScene")
         gdf = gdf[~ps | gdf.instrument.astype(str).str.contains("PSB.SD", regex=False)].copy()   # SuperDove only
-        gdf.loc[gdf.collection.eq("PSScene"), ["constellation", "sensor"]] = ["SuperDove", "SuperDove"]
-        gdf.loc[gdf.collection.eq("TanagerScene"), ["constellation", "sensor"]] = ["Tanager", "Tanager-1"]
-        pelican = gdf.collection.eq("PelicanScene")   # named by collection, so a new satellite ID is never taken for PlanetScope
-        gdf.loc[pelican, "constellation"] = "Pelican"
-        gdf.loc[pelican, "sensor"] = "Pelican-" + gdf.platform[pelican].astype(str)
+        gdf.loc[gdf.collection.eq("PSScene"), "constellation"] = "SuperDove"   # sensor stays the satellite (PS-<id>)
     return gdf
 
 
@@ -152,8 +150,9 @@ def save(vendor: str, gdf: gpd.GeoDataFrame, known: dict, log: pd.DataFrame) -> 
 
 
 def _fingerprint(gdf) -> str:
+    """Changes with the results, and with the sensor rules (so a satellite named anew is republished without new results)."""
     keys = gdf[KEY].astype(str).agg("|".join, axis=1).sort_values() if gdf is not None and len(gdf) else pd.Series([], dtype=str)
-    return hashlib.sha1("\n".join(keys).encode()).hexdigest()
+    return hashlib.sha1("\n".join(keys).encode() + multistac.SENSOR_CATALOG_PATH.read_bytes()).hexdigest()
 
 
 def _published(vendor: str) -> str:

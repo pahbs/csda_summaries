@@ -674,11 +674,12 @@ def _sensor_rules() -> List[Dict[str, Any]]:
 
 
 def resolve_sensor(raw_values: Iterable, affiliation: Optional[str] = None,
-                   constellation: Optional[str] = None) -> Dict[str, Optional[str]]:
+                   constellation: Optional[str] = None, collection: Optional[str] = None) -> Dict[str, Optional[str]]:
     """Raw platform/satellite IDs -> {affiliation, constellation, sensor}.
 
     Each raw value (lists and "a, b" strings are split) is tried against the
-    rules in sensor_catalog.yaml; the first match wins. Unmatched: sensor =
+    rules in sensor_catalog.yaml; the first match wins (rules with
+    when_affiliation / when_collection only for those rows). Unmatched: sensor =
     first raw value, constellation and affiliation = the given defaults.
     """
     values = []
@@ -692,6 +693,9 @@ def resolve_sensor(raw_values: Iterable, affiliation: Optional[str] = None,
         for rule in _sensor_rules():
             if rule.get("when_affiliation") and rule["when_affiliation"] != affiliation:
                 continue
+            only = rule.get("when_collection")
+            if only and collection not in ([only] if isinstance(only, str) else only):
+                continue
             match = rule["_re"].fullmatch(value)
             if match:
                 groups = {k: int(v) if v and v.isdigit() else v for k, v in match.groupdict().items()}
@@ -703,6 +707,37 @@ def resolve_sensor(raw_values: Iterable, affiliation: Optional[str] = None,
                 }
     return {"affiliation": affiliation, "constellation": constellation,
             "sensor": values[0] if values else None}
+
+
+def resolve_sensors(gdf: pd.DataFrame) -> pd.DataFrame:
+    """Rows already normalized (e.g. a cache made under older rules) named again by the current sensor_catalog.yaml.
+
+    Uses each row's raw sensor fields (its provider profile's `fields: sensor`, kept as columns by normalize); rows
+    without them keep their names. Resolved once per distinct (provider, collection, affiliation, raw values)."""
+    if gdf is None or not len(gdf) or "provider" not in gdf:
+        return gdf
+    out = gdf.copy()
+    for (provider, collection), idx in out.groupby(["provider", "collection"], dropna=False, sort=False).groups.items():
+        try:
+            keys = get_provider(provider).fields_for(collection).get("sensor", ["platform"])
+        except Exception:
+            continue
+        keys = [k for k in keys if k in out.columns]
+        if not keys:
+            continue
+        cols = keys + ["affiliation", "constellation"]
+        group = out.loc[idx, cols].astype(str).groupby(cols, sort=False).ngroup()   # text keys: raw values may be lists
+        first = ~group.duplicated().values
+        blank = lambda v: not isinstance(v, (list, tuple)) and pd.isna(v)
+        names = {}
+        for g, row in zip(group.values[first], out.loc[idx, cols].values[first]):
+            v = [None if blank(x) else x for x in row]
+            names[g] = resolve_sensor(v[:len(keys)], v[-2], v[-1], collection)
+        resolved = pd.DataFrame.from_records([names[g] for g in group.values], index=idx)
+        has = resolved["sensor"].notna()
+        for c in ("affiliation", "constellation", "sensor"):
+            out.loc[resolved.index[has], c] = resolved.loc[has, c].values
+    return out
 
 
 @lru_cache(maxsize=None)
@@ -1375,7 +1410,7 @@ def normalize(feature: dict, provider: str, collection: str, site_name: str,
         record["cloud_cover"] = record["cloud_cover"] * prov._per_collection("cloud_cover_scale", collection, 1)
     raw = [feature.get(k) if k in ("id", "collection") else props.get(k)
            for k in fields.get("sensor", ["platform"])]
-    record.update(resolve_sensor(raw, record["affiliation"], record.get("constellation")))
+    record.update(resolve_sensor(raw, record["affiliation"], record.get("constellation"), collection))
     record["spectral_mode"] = spectral_mode(prov, collection, feature)
     record["acquisition_id"] = acquisition_id(prov, collection, feature)
     _satellite_position(record, prov, collection)

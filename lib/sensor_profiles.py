@@ -478,8 +478,7 @@ SENSOR_PROFILES = {
         # Sensor name resolution from sensor_id_raw
         'sensor_lookup': {
             '4001': 'Tanager-1',
-            '4002': 'Tanager-2',
-            '4003': 'Tanager-3',
+            '4004': 'Tanager (4004)',   # since Oct 2026; Planet does not say which Tanager it is (as sensor_catalog.yaml)
         },
         'sensor_default': 'Tanager',
 

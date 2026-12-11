@@ -419,18 +419,18 @@ def write_footprints(tab: dict, fp: dict, folder: Path) -> None:
         (folder / f"{s}.json").write_text(json.dumps({"site": fp["sites"][s], "acqs": acqs}, separators=(",", ":")), encoding="utf-8")
 
 
-# A tab's acquisitions are stored column by column in <key>.bin (about 22 bytes each, against about 165 as JSON records), with
+# A tab's acquisitions are stored column by column in <key>.bin (about 23 bytes each, against about 165 as JSON records), with
 # the acquisition IDs in <key>.ids.json and the tab's description in <key>.json; the page decodes them when the tab is opened.
 # Columns, in file order (4-byte, then 2-byte, then 1-byte values, so each starts aligned): name, type, how stored.
 #   u   uint32  index into <key>.ids.json (the acquisition ID)
 #   s   uint16  site index            d   uint16  days since 2000-01-01
 #   cloud, off, cov, sun_az, az, el   uint16  value x 10 (65535 = not reported); sun  uint16  (value + 90) x 10
-#   items uint16                      n   uint8   sensor index
+#   items uint16                      n   uint16  sensor index (one per satellite: SuperDove has over 300)
 #   flags uint8   1 night, 2 day, 4 in CSDA     lv  uint8  bit k = level k
 NONE16 = 65535
 DAY0 = pd.Timestamp("2000-01-01")
 COLUMNS = [("u", "<u4"), ("s", "<u2"), ("d", "<u2"), ("cloud", "<u2"), ("off", "<u2"), ("cov", "<u2"), ("items", "<u2"),
-           ("sun", "<u2"), ("sun_az", "<u2"), ("az", "<u2"), ("el", "<u2"), ("n", "u1"), ("flags", "u1"), ("lv", "u1")]
+           ("sun", "<u2"), ("sun_az", "<u2"), ("az", "<u2"), ("el", "<u2"), ("n", "<u2"), ("flags", "u1"), ("lv", "u1")]
 _SOURCE = {"cloud": "cloud", "off": "off", "cov": "cov", "sun": "sun", "sun_az": "sunaz", "az": "az", "el": "el"}
 
 
@@ -456,7 +456,7 @@ def tab_columns(acqs: List[dict]) -> tuple:
 def write_tab_files(tab: dict, data_dir: Path) -> None:
     """<key>.json (the tab without its acquisitions), <key>.bin (the acquisitions, column by column) and <key>.ids.json."""
     acqs = tab["acqs"]
-    if len(tab["sensors"]) > 255 or len(tab["levels"]) > 8 or len(tab["sites"]) >= NONE16:
+    if len(tab["sensors"]) >= NONE16 or len(tab["levels"]) > 8 or len(tab["sites"]) >= NONE16:
         raise ValueError(f"{tab['key']}: too many sensors, levels or sites for the binary columns")
     cols, ids = tab_columns(acqs)
     layout, offset = [], 0

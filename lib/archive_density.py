@@ -388,7 +388,9 @@ def fetch_satellites(vendor: str, workers: int = 4) -> None:
     elif vendor == "superdove":
         ids = set(json.loads(path.read_text()).get("ids", [])) if path.exists() else set()
         if FIRST_LOOK_PLANET.exists():
-            ids |= {s[3:] for s in pd.read_pickle(FIRST_LOOK_PLANET).get("sensor", pd.Series(dtype=str)).astype(str) if s.startswith("PS-")}
+            seen = pd.read_pickle(FIRST_LOOK_PLANET)
+            seen = seen[seen.collection.eq("PSScene")] if "collection" in seen else seen.iloc[0:0]   # Tanager and Pelican IDs are not SuperDoves
+            ids |= {s[3:] for s in seen.get("sensor", pd.Series(dtype=str)).astype(str) if s.startswith("PS-")}
         instrument = [{"type": "StringInFilter", "field_name": "instrument", "config": ["PSB.SD"]}]
         session = _planet_session()
         one = lambda sat: (sat, _planet_stats(session, instrument + [{"type": "StringInFilter", "field_name": "satellite_id",
@@ -431,8 +433,6 @@ def _tables(store: str, collections) -> Dict[str, pd.DataFrame]:
         table = pd.read_pickle(path)
         if collections is not None:
             table = table[table["collection"].isin(collections)] if "collection" in table else table.iloc[0:0]
-        if store == "tanager":   # months fetched before the sensor rule named it
-            table = table.assign(sensor="Tanager-1")
         out[path.stem] = table
     return out
 
