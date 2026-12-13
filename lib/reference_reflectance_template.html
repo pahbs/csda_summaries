@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference Site Reflectance Check</title>
+<meta name="description" content="CSDA commercial satellite reflectance against instrumented reference sites (RadCalNet, HYPERNETS, AERONET-OC), scene by scene">
+<meta property="og:title" content="Reference Site Reflectance Check">
+<meta property="og:description" content="CSDA commercial satellite reflectance against instrumented reference sites, scene by scene">
+<style>
+/* the archive tools' look (archive_density_template.html): tokens, type and cards */
+.viz-root {
+  color-scheme: light;
+  --surface: #fcfcfb; --surface-2: #f3f2ee; --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #6f6e69; --grid: #e1e0d9; --axis: #c3c2b7;
+  --series: #2a78d6; --link: #1c5cab; --warn: #b06a00; --land: #c9c8c0; --sea: #f3f2ee;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface: #1a1a19; --surface-2: #232322; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #a3a297; --grid: #2c2c2a; --axis: #383835;
+    --series: #3987e5; --link: #86b6ef; --warn: #db9300; --land: #5a5955; --sea: #232322;
+  }
+}
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface: #1a1a19; --surface-2: #232322; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #a3a297; --grid: #2c2c2a; --axis: #383835;
+  --series: #3987e5; --link: #86b6ef; --warn: #db9300; --land: #5a5955; --sea: #232322;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--surface); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh; padding: 24px 20px 48px; }
+.wrap { max-width: 1240px; margin: 0 auto; }
+h1 { font-size: 24px; margin: 0 0 4px; font-weight: 650; }
+h2 { font-size: 17px; margin: 0 0 2px; font-weight: 620; }
+.sub { color: var(--ink-2); margin: 0; }
+.note { color: var(--ink-2); font-size: 12.5px; margin: 0 0 10px; max-width: 90ch; }
+a { color: var(--link); }
+code { font-size: .92em; }
+.updated { display: inline-block; padding: 1px 9px; border-radius: 9999px; background: var(--ink); color: var(--surface); font-weight: 600; font-size: 11.5px; white-space: nowrap; }
+.updated.stale { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.people { margin: 14px 0 0; width: 100%; max-width: 980px; border: 1px solid var(--grid); border-radius: 10px; border-collapse: separate;
+  border-spacing: 0; overflow: hidden; font-size: 13px; }
+.people th { font-size: 11.5px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; text-align: left;
+  padding: 7px 12px; background: var(--surface-2); border-bottom: 1px solid var(--grid); }
+.people td { padding: 8px 12px; color: var(--ink-2); vertical-align: middle; }
+.people td:first-child { white-space: nowrap; width: 1%; }
+.person { display: inline-block; padding: 2px 11px; border-radius: 9999px; font-weight: 650; color: var(--ink); white-space: nowrap;
+  background: color-mix(in oklab, var(--series) 14%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--series) 35%, var(--surface)); }
+@media (max-width: 760px) {
+  .people thead { display: none; }
+  .people, .people tbody, .people tr, .people td { display: block; width: auto; }
+  .people td { padding: 2px 12px; } .people td:first-child { padding-top: 10px; } .people td:last-child { padding-bottom: 10px; }
+}
+.filters { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: flex-end; padding: 12px 0; border-bottom: 1px solid var(--grid);
+  margin: 18px 0; position: sticky; top: 0; background: var(--surface); z-index: 5; }
+.filters label, .filters .field { font-size: 12.5px; color: var(--ink-2); display: flex; flex-direction: column; gap: 3px; }
+.filters .wide { flex-basis: 100%; }
+select { font: inherit; font-size: 13px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
+button.action { font: inherit; font-size: 12.5px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); cursor: pointer; }
+.bands { display: flex; flex-wrap: wrap; gap: 4px; min-height: 26px; align-items: center; }
+.band { font: inherit; font-size: 12.5px; line-height: 1.5; padding: 1px 10px; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid var(--b); background: transparent; color: var(--ink); }
+.band:hover { background: color-mix(in srgb, var(--b) 15%, transparent); }
+.band[aria-checked="true"] { background: var(--b); color: var(--bi); }
+.band:focus-visible, button.action:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.finding { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.take-row { display: flex; align-items: center; gap: 24px; }
+.take { flex: 1 1 auto; min-width: 0; font-size: 17px; line-height: 1.5; margin: 0; max-width: 70ch; }
+.take .big { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.caveat { margin: 0; max-width: 90ch; font-size: 12.5px; color: var(--ink-2); border-left: 3px solid var(--warn); padding-left: 10px; }
+#globe { flex: 0 0 auto; width: 88px; height: 88px; color: var(--ink); }
+#globe .sea { fill: var(--sea); stroke: var(--axis); }
+#globe .land { fill: var(--land); }
+#globe .grat { fill: none; stroke: var(--grid); stroke-width: .5; }
+#globe .spot { fill: #000; stroke: #fff; stroke-width: 1.5; }
+.card { background: var(--surface); border: 1px solid var(--grid); border-radius: 12px; padding: 16px; margin-bottom: 18px; min-width: 0; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+.cols .card { margin-bottom: 0; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .take-row { align-items: flex-start; } }
+.subtitle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: 14px; }
+.pill { display: inline-block; padding: 1px 10px; border-radius: 999px; line-height: 1.5; }
+.pill.site { background: color-mix(in srgb, currentColor 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12.5px; color: var(--ink-2); margin: 0 0 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.legend i.line { width: 16px; height: 2px; border-radius: 0; background: var(--ink); }
+.chart { position: relative; min-height: 120px; }
+svg { display: block; overflow: visible; }
+svg text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+svg .grid line { stroke: var(--grid); }
+svg .domain, svg .tick line { stroke: var(--axis); }
+svg .zero { stroke: var(--ink-3); stroke-dasharray: 3 3; }
+svg .refline { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.empty { color: var(--ink-3); font-size: 13px; padding: 34px 0; text-align: center; background: var(--surface-2); border-radius: 8px; }
+.range { margin-top: 10px; border-top: 1px solid var(--grid); padding-top: 8px; }
+.range-head { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; justify-content: space-between; font-size: 12.5px; color: var(--ink-2); }
+.range-head b { color: var(--ink); font-weight: 600; }
+#brush .selection { fill: var(--series); fill-opacity: .14; stroke: var(--series); }
+.scroll { max-height: 560px; overflow: auto; }
+table.list { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.list th, .list td { padding: 4px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; text-align: right; }
+.list th { font-size: 12px; font-weight: 600; color: var(--ink-2); position: sticky; top: 0; background: var(--surface); }
+.list th:nth-child(-n+2), .list td:nth-child(-n+2) { text-align: left; }
+.list i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+details.methods summary { cursor: pointer; font-weight: 620; font-size: 15px; }
+details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-width: 110ch; }
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 8px;
+  padding: 7px 10px; font-size: 12.5px; max-width: 300px; display: none; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+#tip .m { color: var(--ink-2); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+<h1>Reference Site Reflectance Check</h1>
+<p class="sub">CSDA commercial satellite reflectance against instrumented reference sites (RadCalNet, HYPERNETS, AERONET-OC), scene by scene</p>
+<table class="people" aria-label="Contributors">
+  <thead><tr><th scope="col">Contributor</th><th scope="col">Affiliation</th><th scope="col">Role</th><th scope="col">Contact</th></tr></thead>
+  <tbody>
+    <tr><td><span class="person">Paul Montesano, PhD</span></td><td>NASA Goddard Space Flight Center; Earth System Science Interdisciplinary Center, U. Maryland-College Park</td>
+      <td>CSDA Multispectral Optical SME Group Lead</td><td><a href="mailto:paul.m.montesano@nasa.gov">paul.m.montesano@nasa.gov</a></td></tr>
+  </tbody>
+</table>
+<p class="note" style="margin:8px 0 0"><span id="updated"></span></p>
+
+<div class="filters" id="filters">
+  <label>Site<select id="f-site"></select></label>
+  <label>Constellation<select id="f-group"></select></label>
+  <label>Reflectance<select id="f-level"><option value="S">Surface (atmosphere removed)</option><option value="T">Top of atmosphere</option></select></label>
+  <label>Condition<select id="f-clear"><option value="0">Any sky</option><option value="0.9">At least 90% clear</option><option value="0.99">At least 99% clear</option><option value="1">100% clear</option></select></label>
+  <label>Difference<select id="f-metric"><option value="pct">Percent of reference</option><option value="abs">Reflectance units</option></select></label>
+  <div class="field wide"><span id="l-band">Band</span><div class="bands" id="bands" role="radiogroup" aria-labelledby="l-band"></div></div>
+</div>
+
+<section class="finding">
+  <div class="take-row"><p class="take" id="take">Loading…</p><div id="globe" role="img"></div></div>
+  <p class="caveat" id="caveat" hidden></p>
+</section>
+
+<div class="card">
+  <h2>Timeline</h2>
+  <div class="subtitle" id="t-time"></div>
+  <p class="note">The line is the site's daily mid-morning reference reflectance in this band, at the surface or the top of the atmosphere as chosen above (9:30 to 11:30 local solar time; the 10 nm spectrum averaged across the band with SuperDove's spectral response times solar irradiance as the weights). Dots are satellite scenes, colored by constellation. Point at a dot for its satellite and values.</p>
+  <div class="legend" id="leg-time"></div>
+  <div class="chart" id="ch-time"></div>
+  <div class="range">
+    <div class="range-head"><span>Dates on the page: <b id="range-label">All dates</b></span><span>Drag across the strip to pick dates <button class="action" id="range-reset" type="button">All dates</button></span></div>
+    <div id="brush"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Drift</h2>
+  <div class="subtitle" id="t-drift"></div>
+  <p class="note">Each scene against the site's reference record nearest its overpass (within 15 minutes), in the same band. Zero is perfect agreement; a slope shows drift.</p>
+  <div class="chart" id="ch-drift"></div>
+</div>
+
+<div class="cols">
+  <div class="card">
+    <h2>By satellite</h2>
+    <div class="subtitle" id="t-sat"></div>
+    <p class="note">Median difference for each satellite (dot) with its middle half of scenes (bar); the number is its scene count. Satellites with more scenes come first.</p>
+    <div class="scroll"><div class="chart" id="ch-sat"></div></div>
+  </div>
+  <div class="card">
+    <h2>By band</h2>
+    <div class="subtitle" id="t-band"></div>
+    <p class="note">Median difference in every band at this site, for the constellation chosen. The bar is the middle half of scenes.</p>
+    <div class="chart" id="ch-band"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Catalog</h2>
+  <div class="subtitle" id="t-cat"></div>
+  <p class="note">Every optical item in CSDA's holdings whose footprint covers the whole site window, by year and constellation, in the same colors as the scenes above. PlanetScope, Satellogic, Airbus multispectral (Pléiades, Pléiades Neo, SPOT), Legion multispectral and, at the RadCalNet sites, WorldView-2, WorldView-3 and GeoEye-1 from CSDA's Maxar archive in CMR have been read; the others (DESIS, Pixxel, BlackSky, RapidEye) are listed but not yet measured.</p>
+  <div class="legend" id="leg-cat"></div>
+  <div class="chart" id="ch-cat"></div>
+</div>
+
+<div class="card">
+  <h2>Table</h2>
+  <div class="subtitle" id="t-table"></div>
+  <div class="scroll"><table class="list"><thead><tr><th>Satellite</th><th>Constellation</th><th>Scenes</th><th>Median difference</th><th>25th percentile</th><th>75th percentile</th><th>First</th><th>Last</th></tr></thead><tbody id="tbl"></tbody></table></div>
+</div>
+
+<details class="card methods" id="method">
+    <summary>How the numbers are made</summary>
+    <ul>
+      <li>RadCalNet reference: surface (bottom-of-atmosphere) reflectance from each site's .input files, every 30 minutes, 400 to 2500 nm at 10 nm, downloaded with the RadCalNet API.</li>
+      <li>RadCalNet's .output files give its top-of-atmosphere reflectance, used for products that are not atmospherically corrected.</li>
+      <li>HYPERNETS land reference: LANDHYPERNET's quality-checked L2B surface reflectance (HYPSTAR-XR, 380 to 1680 nm) from the public Zenodo releases for Gobabeb, Järvselja, Lonzee, Wytham Woods and Jolanda di Savoia (CC-BY-4.0, to late 2025). Each sequence is the mean of its views closest to nadir (20 or 30°), binned to 10 nm. Window: the median of a 60 m square around the mast.</li>
+      <li>AERONET-OC water reference: NASA's Version 3 normalized water-leaving radiance (Lwn) from every AERONET-OC platform, Level 2.0 where available and Level 1.5 otherwise, as π × Lwn ÷ F0 with F0 from the ASTM G-173 extraterrestrial spectrum, joined linearly between the radiometer's wavelengths. Window: the median of a 120 m square around the platform. Surface reflectance only: these sites have no top-of-atmosphere reference.</li>
+      <li>Satellite values: the mean of a square window around each site's RadCalNet point, read straight from CSDA's download links (only the window is read, stitched across image tiles where it falls on a seam). PlanetScope surface values come from ortho_analytic_8b_sr (SuperDove) or ortho_analytic_4b_sr (earlier Doves); its top-of-atmosphere values come from the matching ortho_analytic_8b or _4b radiance multiplied by each band's reflectanceCoefficient in the scene's XML metadata. Satellogic uses its analytic surface reflectance. Airbus multispectral ORT_RFL products are top-of-atmosphere reflectance and ORT_SR surface reflectance, both stored ×10,000. WorldView-2, WorldView-3 and GeoEye-1 come from CSDA's Maxar archive in NASA CMR (L1B multispectral NITF, to about October 2024): only the site window is read, located with the image's RPC model at the site's height, and counts become top-of-atmosphere reflectance with Maxar's 2018 gains and offsets, Thuillier 2003 band solar irradiance (as in EVHR) and each image's absCalFactor and effectiveBandwidth. They are compared at the RadCalNet sites only, the one network with a top-of-atmosphere reference. Legion M2AS counts become radiance with the IMD's absCalFactor and effectiveBandwidth, then top-of-atmosphere reflectance with solar irradiance from the ASTM G-173 spectrum weighted by each Legion satellite's response; Vantor publishes no gain or offset adjustment for Legion, so none is applied. One Legion scene (LG04, Railroad Valley, 27 Oct 2026) is Vantor's atmospherically compensated ACOMP product, whose file gives no calibration or reflectance scale; it is left out. Window sizes: Railroad Valley 1 km, Baotou sand and Golmud 300 m, La Crau, Gobabeb and Sioux Falls 60 m. Baotou's artificial targets are left out: they are smaller than a useful window.</li>
+      <li>Matching: RadCalNet records every 30 minutes, so each scene takes its nearest record if that is within 15 minutes of the overpass; scenes outside RadCalNet's measuring hours get no match. The spectrum is then averaged over each band with that sensor's spectral response times solar irradiance (ASTM G-173) (SuperDove; Dove-R and Dove-Classic by generation; Satellogic by satellite). Where no response curve exists, a Gaussian of the band's nominal center and width stands in.</li>
+      <li>Clear sky: PlanetScope's usable-data mask (UDM2 clear band) over the window; for other sensors, the catalog's cloud cover of 0 counts as clear.</li>
+      <li>Airbus surface reflectance is in CSDA for only a few Pléiades Neo scenes; most Airbus and all Legion values are top of atmosphere, so pick that under Reflectance to see them. PlanetScope appears at both levels, and its top-of-atmosphere scenes use the clear-sky mask from the same scene's surface product.</li>
+      <li>RadCalNet measures nadir reflectance; satellites view off nadir, so some of the difference is the surface's angular response, not calibration.</li>
+    </ul>
+  </details>
+</div></div>
+<div id="tip" role="status"></div>
+<script type="application/json" id="data">/*DATA*/null</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const $ = (id) => document.getElementById(id);
+const root = document.querySelector('.viz-root');
+const dark = () => getComputedStyle(root).colorScheme === 'dark';
+
+// ---------------------------------------------------------------- vocabulary
+const BANDS = ['coastal_blue', 'blue', 'green_i', 'green', 'yellow', 'red', 'rededge', 'rededge2', 'nir'];
+const LABEL = {coastal_blue: 'Coastal blue', blue: 'Blue', green_i: 'Green I', green: 'Green', yellow: 'Yellow', red: 'Red', rededge: 'Red edge', rededge2: 'Red edge 2', nir: 'NIR'};
+// band colors from the RSR curve plots (plot_rsr_curves.ipynb)
+const BAND_COLOR = {coastal_blue: '#4f3a89', blue: '#1f78b4', green_i: '#33a02c', green: '#33a02c', yellow: '#ffd92f', red: '#e31a1c', rededge: '#b15928', rededge2: '#8b3a00', nir: '#cd5c5c'};
+const BAND_INK = {yellow: '#1a1a1a'};
+const CENTER = {coastal_blue: 444, blue: 492, green_i: 533, green: 566, yellow: 612, red: 666, rededge: 707, rededge2: 737, nir: 866};
+const RSR_CENTER = DATA.rsr_center || {};
+// one color per constellation everywhere, fixed whatever the site (the archive tools' series colors first)
+const ORDER = ['PlanetScope', 'Legion', 'WorldView-2', 'WorldView-3', 'GeoEye-1', 'Pleiades Neo', 'Pleiades', 'SPOT', 'Aleph-1', 'RapidEye', 'DESIS', 'Firefly', 'BlackSky', 'SkySat', 'Sentinel-2'];
+const PAL = {light: ['#2a78d6', '#eb6834', '#1b9aaa', '#7a4fb8', '#c4469a', '#d99a2b', '#a8415b', '#52b788', '#8a6a3b', '#7d8f2a', '#6f6e69', '#2f4b7c', '#5c3d2e'],
+             dark: ['#3987e5', '#d95926', '#49b2c2', '#a58be8', '#e07bbf', '#f1b454', '#c05c73', '#72d0a2', '#b8956a', '#a7bb52', '#a3a297', '#7b9ad1', '#a57c66']};
+function colorOf(name) {
+  let i = ORDER.indexOf(name);
+  if (i < 0) { ORDER.push(name); i = ORDER.length - 1; }
+  const p = PAL[dark() ? 'dark' : 'light'];
+  return p[i % p.length];
+}
+const SITES = Object.fromEntries(DATA.sites.map((s) => [s.site, s]));
+const SHORT = {RVUS: 'Railroad Valley', LCFR: 'La Crau', GONA: 'Gobabeb', BSCN: 'Baotou sand', GSCN: 'Golmud', ERUS: 'Sioux Falls (pending)'};
+const siteName = (c) => SHORT[c] || (SITES[c] ? SITES[c].name : c);
+const net = (c) => (SITES[c] ? SITES[c].network : 'RadCalNet').replace(' (pending)', '');
+const CAVEATS = {"caveat-erus": "Sioux Falls (USGS EROS) is instrumented but does not yet publish reflectance to RadCalNet, so its scenes show without a RadCalNet line and the difference charts stay empty until those files appear. Unlike the other sites it is a tall-grass field that changes through the season. Its point comes from the CSDA eval sites list until RadCalNet gives the tower's own coordinates.", "caveat-aoc": "AERONET-OC sites are water platforms. The reference is water-leaving reflectance, π × normalized water-leaving radiance (Lwn) ÷ the solar irradiance at the top of the atmosphere, at the radiometer's dozen or so wavelengths joined by straight lines between them, so a band that falls between them is approximate. A satellite's surface reflectance over water also holds sun and sky glint and light scattered from nearby land, so a positive difference is expected, largest in the red and near infrared where water is nearly black. The window is the median of a 120 m square, which keeps the platform and its shadow out. Each site's principal investigator asks to know how the data are used.", "caveat-hyp": "HYPERNETS masts measure surface reflectance at 20 to 30° from nadir in several directions; the reference is the mean of the views closest to nadir in each sequence. Forest and crop sites change through the season and with sun angle, so compare scenes close in date, and expect differences from the satellites' own viewing angles. Only quality-checked sequences from the public releases are used (to late 2025).", "caveat-rvus": "Railroad Valley's window is the full 1 km square. RadCalNet's playa measurement is nadir, while PlanetScope views up to about 5° off nadir; check the difference by satellite and over time before reading it as calibration."};
+
+// ---------------------------------------------------------------- state (kept in the address, so a view can be shared)
+const DEF = {site: 'RVUS', group: '', level: 'S', band: 'red', minclear: '0.99', metric: 'pct', from: '', to: ''};
+const state = Object.assign({}, DEF);
+new URLSearchParams(location.hash.slice(1)).forEach((v, k) => { if (k in DEF) state[k] = v; });
+if (!SITES[state.site]) state.site = DEF.site;
+function setState(p) {
+  Object.assign(state, p);
+  const q = new URLSearchParams();
+  Object.entries(state).forEach(([k, v]) => { if (v !== DEF[k] && v !== '') q.set(k, v); });
+  history.replaceState(null, '', q.toString() ? '#' + q : location.pathname + location.search);
+  render();
+}
+const isAbs = () => state.metric === 'abs';
+const pct = d3.format('+.1f');
+const dfmt = (v) => v == null ? '–' : isAbs() ? d3.format('+.4f')(v) : pct(v) + '%';
+const tickFmt = (v) => isAbs() ? d3.format('+.3~f')(v) : v + '%';
+const span = () => isAbs() ? 0.005 : 5;
+const refl = d3.format('.3f');
+const day = d3.utcFormat('%-d %b %Y');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+// ---------------------------------------------------------------- data: one file per site, read when the site is picked
+const cache = {};
+function load(site) {
+  if (!cache[site]) {
+    cache[site] = fetch(`${DATA.data_base}${site}.json`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => {
+      const s = d.scenes, n = s.date.length, rows = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const sat = {}, ref = {};
+        for (const b in d.sat) { if (d.sat[b][i] != null) sat[b] = d.sat[b][i]; if (d.ref[b][i] != null) ref[b] = d.ref[b][i]; }
+        rows[i] = {date: s.date[i], t: new Date(s.date[i]), constellation: s.constellation[i], sensor: s.sensor[i], scene: s.scene[i],
+          level: s.level[i], clear: s.clear[i], cloud: s.cloud[i], off_nadir: s.off_nadir[i], sun_el: s.sun_el[i], aod: s.aod[i],
+          dt: s.ref_dt_min[i], rsr: s.rsr[i], sat, ref};
+      }
+      const dd = d.daily, daily = (dd.date || []).map((x, i) => {
+        const o = {date: x, t: new Date(x + 'T00:00:00Z')};
+        for (const k in dd) if (k !== 'date' && dd[k][i] != null) o[k] = dd[k][i];
+        return o;
+      });
+      return {rows, daily, catalog: d.catalog};
+    });
+  }
+  return cache[site];
+}
+
+// ---------------------------------------------------------------- derived views
+function diffOf(sat, ref) { return ref == null || sat == null ? null : isAbs() ? sat - ref : (ref ? (sat - ref) / ref * 100 : null); }
+const q = (a, p) => d3.quantileSorted(a, p);
+function clearOK(r, minClear) { return r.clear != null ? r.clear >= minClear : (minClear === 0 || r.cloud === 0); }
+function views(site) {
+  const minClear = Number(state.minclear), lv = state.level, g = state.group, b = state.band, from = state.from, to = state.to;
+  const inLevel = site.rows.filter((r) => r.level === lv);
+  const groups = Array.from(new Set(inLevel.map((r) => r.constellation))).sort((x, y) => colorIdx(x) - colorIdx(y));
+  const inGroup = inLevel.filter((r) => !g || r.constellation === g);
+  const bands = BANDS.filter((k) => inGroup.some((r) => r.sat[k] != null));
+  const kept = inGroup.filter((r) => clearOK(r, minClear) && (!from || r.date.slice(0, 10) >= from) && (!to || r.date.slice(0, 10) <= to));
+  const sel = kept.filter((r) => r.sat[b] != null).map((r) => ({...r, v: r.sat[b], rv: r.ref[b], d: diffOf(r.sat[b], r.ref[b])}));
+  const m = sel.filter((r) => r.d != null), d = m.map((r) => r.d).sort(d3.ascending);
+  const summary = {matched: m.length, sats: new Set(m.map((r) => r.sensor)).size,
+    median: d.length ? q(d, 0.5) : null, iqr: d.length ? q(d, 0.75) - q(d, 0.25) : null};
+  const bySensor = d3.groups(m, (r) => r.sensor).map(([sensor, rs]) => {
+    const x = rs.map((r) => r.d).sort(d3.ascending), dates = rs.map((r) => r.date).sort();
+    return {sensor, constellation: rs[0].constellation, n: rs.length, median: q(x, 0.5), q1: q(x, 0.25), q3: q(x, 0.75), first: dates[0].slice(0, 10), last: dates[dates.length - 1].slice(0, 10)};
+  }).sort((x, y) => y.n - x.n || d3.ascending(x.sensor, y.sensor));
+  const byBand = BANDS.map((k) => {
+    const x = kept.filter((r) => r.sat[k] != null && r.ref[k] != null).map((r) => diffOf(r.sat[k], r.ref[k])).filter((v) => v != null).sort(d3.ascending);
+    return x.length ? {band: k, n: x.length, median: q(x, 0.5), q1: q(x, 0.25), q3: q(x, 0.75)} : null;
+  }).filter(Boolean);
+  const daily = site.daily.filter((r) => r[(lv === 'S' ? 'ref_' : 'toa_') + b] != null && (!from || r.date >= from) && (!to || r.date <= to));
+  return {inLevel, inGroup, groups, bands, sel, matched: m, summary, bySensor, byBand, daily};
+}
+const colorIdx = (c) => { const i = ORDER.indexOf(c); return i < 0 ? 99 : i; };
+
+// ---------------------------------------------------------------- shared pieces
+const tip = $('tip');
+function showTip(ev, html) {
+  tip.innerHTML = html; tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(innerWidth - w - 8, ev.clientX + 14) + 'px';
+  tip.style.top = Math.max(8, ev.clientY - h - 10) + 'px';
+}
+const hideTip = () => { tip.style.display = 'none'; };
+function empty(el, text) { el.replaceChildren(Object.assign(document.createElement('div'), {className: 'empty', textContent: text})); }
+function frame(el, height, m) {
+  el.replaceChildren();
+  const w = Math.max(280, el.clientWidth || el.parentNode.clientWidth || 600);
+  const svg = d3.select(el).append('svg').attr('width', w).attr('height', height).attr('viewBox', `0 0 ${w} ${height}`);
+  return {svg, w, iw: w - m.l - m.r, ih: height - m.t - m.b, m, g: svg.append('g').attr('transform', `translate(${m.l},${m.t})`)};
+}
+function centerText(v, b) {   // the band's wavelength for the scenes in view: one number when they agree within 4 nm, else the range
+  const c = v.inGroup.filter((r) => r.sat[b] != null).map((r) => (RSR_CENTER[r.rsr] || RSR_CENTER.gaussian || CENTER)[b]).filter((x) => x != null).sort(d3.ascending);
+  if (!c.length) return String(CENTER[b]);
+  return c[c.length - 1] - c[0] <= 4 ? String(Math.round(d3.median(c))) : `${c[0]}–${c[c.length - 1]}`;
+}
+function subtitle(el, text, v, withBand) {
+  const pill = (t, cls, bg, ink) => { const e = document.createElement('span'); e.className = 'pill ' + cls; e.textContent = t; if (bg) { e.style.background = bg; e.style.color = ink || '#fff'; } return e; };
+  const lvl = state.level === 'S' ? 'Surface reflectance' : 'Top-of-atmosphere reflectance';
+  const words = document.createElement('span'); words.textContent = text.replace('{level}', lvl).replace('{net}', net(state.site));
+  const colon = document.createElement('span'); colon.textContent = ':'; colon.style.marginLeft = '-4px';
+  const kids = [pill(siteName(state.site), 'site'), colon, words];
+  if (withBand) kids.push(pill(`${LABEL[state.band]} (${centerText(v, state.band)} nm)`, 'band', BAND_COLOR[state.band], BAND_INK[state.band]));
+  el.replaceChildren(...kids);
+}
+
+// ---------------------------------------------------------------- controls
+function fillSites() {
+  const nets = ['RadCalNet', 'RadCalNet (pending)', 'HYPERNETS', 'AERONET-OC'], known = Object.keys(SHORT);
+  const byNet = d3.group(DATA.sites, (s) => s.network);
+  const sel = $('f-site');
+  sel.replaceChildren(...[...byNet.keys()].sort((a, b) => (nets.indexOf(a) + 99) % 99 - (nets.indexOf(b) + 99) % 99).map((n) => {
+    const g = document.createElement('optgroup'); g.label = n;
+    byNet.get(n).sort((a, b) => ((known.indexOf(a.site) + 99) % 99 - (known.indexOf(b.site) + 99) % 99) || siteName(a.site).localeCompare(siteName(b.site)))
+      .forEach((s) => g.appendChild(new Option(siteName(s.site), s.site)));
+    return g;
+  }));
+}
+$('f-site').addEventListener('change', (e) => setState({site: e.target.value, from: '', to: ''}));
+$('f-group').addEventListener('change', (e) => setState({group: e.target.value}));
+$('f-level').addEventListener('change', (e) => setState({level: e.target.value}));
+$('f-clear').addEventListener('change', (e) => setState({minclear: e.target.value}));
+$('f-metric').addEventListener('change', (e) => setState({metric: e.target.value}));
+$('range-reset').addEventListener('click', () => setState({from: '', to: ''}));
+
+function drawControls(v) {
+  $('f-site').value = state.site; $('f-level').value = state.level; $('f-clear').value = state.minclear; $('f-metric').value = state.metric;
+  const g = $('f-group');
+  g.replaceChildren(new Option('All constellations', ''), ...v.groups.map((x) => new Option(x, x)));
+  g.value = v.groups.includes(state.group) ? state.group : '';
+  const bands = $('bands');
+  if (!v.bands.length) { bands.textContent = 'No bands here'; return; }
+  bands.replaceChildren(...v.bands.map((b) => {
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'band'; btn.textContent = LABEL[b];
+    btn.setAttribute('role', 'radio'); btn.setAttribute('aria-checked', String(b === state.band));
+    btn.style.setProperty('--b', BAND_COLOR[b]); btn.style.setProperty('--bi', BAND_INK[b] || '#fff');
+    btn.addEventListener('click', () => setState({band: b}));
+    return btn;
+  }));
+}
+
+// ---------------------------------------------------------------- the finding and the globe
+function drawFinding(v) {
+  const s = v.summary, range = state.from && state.to ? ` between ${day(new Date(state.from))} and ${day(new Date(state.to))}` : '';
+  const who = state.group || 'CSDA satellites', lvl = state.level === 'S' ? 'surface' : 'top-of-atmosphere';
+  const take = $('take');
+  if (!s.matched) {
+    take.textContent = `At ${siteName(state.site)}${range}, no ${state.group || 'satellite'} scene in the ${LABEL[state.band].toLowerCase()} band has a ${net(state.site)} ${lvl} reference record within 15 minutes with these filters.`;
+  } else {
+    take.innerHTML = `At <b>${esc(siteName(state.site))}</b>${esc(range)}, ${esc(who)} read <b class="big">${dfmt(s.median)}</b> relative to ${esc(net(state.site))}'s ${lvl} reflectance in the ${esc(LABEL[state.band].toLowerCase())} band: the median of ${d3.format(',d')(s.matched)} clear scenes matched to a reference record within 15 minutes, from ${s.sats} satellites. The middle half of scenes spans ${isAbs() ? d3.format('.4f')(s.iqr) + ' in reflectance' : d3.format('.1f')(s.iqr) + ' percentage points'}.`;
+  }
+  const site = SITES[state.site] || {}, network = site.network || '';
+  const key = state.site === 'ERUS' ? 'caveat-erus' : state.site === 'RVUS' ? 'caveat-rvus' : network === 'AERONET-OC' ? 'caveat-aoc' : network === 'HYPERNETS' ? 'caveat-hyp' : null;
+  const cav = $('caveat'); cav.hidden = !key; if (key) cav.innerHTML = CAVEATS[key];
+}
+let LAND = null;
+function landRings() {
+  if (LAND) return LAND;
+  LAND = DATA.land.split('M').filter((p) => p.trim()).map((p) => {
+    const ring = p.replace(/[Zz]/g, '').trim().split(/\s+/).map((xy) => xy.split(',').map(Number)).filter((c) => c.length === 2 && isFinite(c[0]));
+    if (ring.length > 2 && (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1])) ring.push(ring[0]);
+    const poly = {type: 'Polygon', coordinates: [ring]};
+    if (d3.geoArea(poly) > 2 * Math.PI) ring.reverse();   // d3 wants exterior rings clockwise
+    return ring;
+  }).filter((r) => r.length > 3);
+  return LAND;
+}
+function drawGlobe() {
+  const el = $('globe'), s = SITES[state.site];
+  el.replaceChildren();
+  if (!s || s.lat == null) return;
+  const S = 88, proj = d3.geoOrthographic().scale(S / 2 - 1.5).translate([S / 2, S / 2]).rotate([-s.lon, -s.lat]).clipAngle(90), path = d3.geoPath(proj);
+  el.setAttribute('aria-label', `Globe showing ${siteName(state.site)} at ${Math.abs(s.lat).toFixed(1)}°${s.lat >= 0 ? 'N' : 'S'}, ${Math.abs(s.lon).toFixed(1)}°${s.lon >= 0 ? 'E' : 'W'}`);
+  const svg = d3.select(el).append('svg').attr('width', S).attr('height', S).attr('viewBox', `0 0 ${S} ${S}`);
+  svg.append('path').attr('class', 'sea').attr('d', path({type: 'Sphere'}));
+  svg.append('path').attr('class', 'grat').attr('d', path(d3.geoGraticule10()));
+  svg.append('path').attr('class', 'land').attr('d', path({type: 'MultiPolygon', coordinates: landRings().map((r) => [r])}));
+  const [x, y] = proj([s.lon, s.lat]);
+  svg.append('circle').attr('class', 'spot').attr('cx', x).attr('cy', y).attr('r', 4);
+}
+
+// ---------------------------------------------------------------- charts
+function drawTimeline(v) {
+  const el = $('ch-time'), col = (state.level === 'S' ? 'ref_' : 'toa_') + state.band;
+  subtitle($('t-time'), '{level}', v, true);
+  const leg = d3.select('#leg-time').html('');
+  if (v.daily.length) { const s = leg.append('span'); s.append('i').attr('class', 'line'); s.append('span').text(`${net(state.site)} daily reference`); }
+  Array.from(new Set(v.sel.map((r) => r.constellation))).sort((a, b) => colorIdx(a) - colorIdx(b))
+    .forEach((c) => { const s = leg.append('span'); s.append('i').style('background', colorOf(c)); s.append('span').text(c); });
+  if (!v.sel.length && !v.daily.length) { empty(el, 'No scenes or reference measurements at this site in this band.'); return; }
+  const f = frame(el, 320, {t: 10, r: 12, b: 28, l: 48});
+  const ts = v.sel.map((r) => r.t).concat(v.daily.map((r) => r.t));
+  const ys = v.sel.map((r) => r.v).concat(v.daily.map((r) => r[col]));
+  const x = d3.scaleUtc().domain(d3.extent(ts)).range([0, f.iw]).nice();
+  const y = d3.scaleLinear().domain(d3.extent(ys)).range([f.ih, 0]).nice();
+  f.g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-f.iw).tickFormat('')).call((s) => s.select('.domain').remove());
+  f.g.append('g').attr('transform', `translate(0,${f.ih})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(f.iw / 90))));
+  f.g.append('g').call(d3.axisLeft(y).ticks(5));
+  // reference: break the line across gaps longer than 20 days
+  const segs = []; let cur = [];
+  v.daily.forEach((r, i) => { if (i && r.t - v.daily[i - 1].t > 20 * 864e5) { segs.push(cur); cur = []; } cur.push(r); });
+  if (cur.length) segs.push(cur);
+  const line = d3.line().x((r) => x(r.t)).y((r) => y(r[col]));
+  f.g.selectAll('path.refline').data(segs).join('path').attr('class', 'refline').attr('d', line);
+  f.g.selectAll('circle').data(v.sel).join('circle').attr('cx', (r) => x(r.t)).attr('cy', (r) => y(r.v)).attr('r', 2.8)
+    .style('fill', (r) => colorOf(r.constellation)).style('opacity', 0.8);
+  const del = d3.Delaunay.from(v.sel, (r) => x(r.t), (r) => y(r.v));
+  f.g.append('rect').attr('width', f.iw).attr('height', f.ih).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      if (!v.sel.length) return;
+      const [mx, my] = d3.pointer(ev), r = v.sel[del.find(mx, my)];
+      if (Math.hypot(x(r.t) - mx, y(r.v) - my) > 24) { hideTip(); return; }
+      showTip(ev, `<b>${esc(day(r.t))}</b> · ${esc(r.sensor)} <span class="m">(${esc(r.constellation)})</span><br>Satellite ${refl(r.v)} · ${esc(net(state.site))} ${r.rv == null ? '–' : refl(r.rv)}` +
+        (r.d == null ? '' : ` · <b>${dfmt(r.d)}</b>`) + `<br><span class="m">${r.clear != null ? `${Math.round(r.clear * 100)}% clear` : `cloud ${r.cloud ?? '–'}%`}${r.off_nadir != null ? ` · ${r.off_nadir}° off nadir` : ''}</span>`);
+    })
+    .on('pointerleave', hideTip);
+}
+
+let brushBusy = false;
+function drawBrush(v) {
+  const el = $('brush');
+  $('range-label').textContent = state.from && state.to ? `${day(new Date(state.from))} to ${day(new Date(state.to))}` : 'All dates';
+  if (brushBusy) return;
+  const rows = v.inGroup.filter((r) => r.sat[state.band] != null);
+  if (!rows.length) { el.replaceChildren(); return; }
+  const f = frame(el, 46, {t: 4, r: 12, b: 18, l: 48});
+  const x = d3.scaleUtc().domain(d3.extent(rows, (r) => r.t)).range([0, f.iw]).nice();
+  f.g.append('g').attr('transform', `translate(0,${f.ih})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(f.iw / 90))));
+  f.g.selectAll('line.s').data(rows).join('line').attr('x1', (r) => x(r.t)).attr('x2', (r) => x(r.t)).attr('y1', 3).attr('y2', f.ih - 3)
+    .style('stroke', (r) => colorOf(r.constellation)).style('opacity', 0.35);
+  const brush = d3.brushX().extent([[0, 0], [f.iw, f.ih]])
+    .on('start', () => { brushBusy = true; })
+    .on('end', (ev) => {
+      brushBusy = false;
+      if (!ev.sourceEvent) return;
+      if (!ev.selection) { setState({from: '', to: ''}); return; }
+      const [a, b] = ev.selection.map(x.invert);
+      setState({from: d3.utcFormat('%Y-%m-%d')(a), to: d3.utcFormat('%Y-%m-%d')(b)});
+    });
+  const gb = f.g.append('g').call(brush);
+  if (state.from && state.to) gb.call(brush.move, [x(new Date(state.from)), x(new Date(state.to))]);
+}
+
+function drawDrift(v) {
+  const el = $('ch-drift');
+  subtitle($('t-drift'), '{level} difference from {net} over time', v, true);
+  const pts = v.matched;
+  if (!pts.length) { empty(el, 'No scene in view has a reference record within 15 minutes of its overpass.'); return; }
+  const f = frame(el, 260, {t: 10, r: 12, b: 28, l: 56});
+  const d = pts.map((p) => p.d).sort(d3.ascending);
+  const x = d3.scaleUtc().domain(d3.extent(pts, (p) => p.t)).range([0, f.iw]).nice();
+  const y = d3.scaleLinear().domain([Math.min(-span(), q(d, 0.01)), Math.max(span(), q(d, 0.99))]).range([f.ih, 0]).nice();
+  f.g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-f.iw).tickFormat('')).call((s) => s.select('.domain').remove());
+  f.g.append('g').attr('transform', `translate(0,${f.ih})`).call(d3.axisBottom(x).ticks(Math.max(2, Math.floor(f.iw / 90))));
+  f.g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(tickFmt));
+  f.g.append('line').attr('class', 'zero').attr('x1', 0).attr('x2', f.iw).attr('y1', y(0)).attr('y2', y(0));
+  const [lo, hi] = y.domain(), cy = (p) => y(Math.max(lo, Math.min(hi, p.d)));
+  f.g.selectAll('circle').data(pts).join('circle').attr('cx', (p) => x(p.t)).attr('cy', cy).attr('r', 2.6)
+    .style('fill', (p) => colorOf(p.constellation)).style('opacity', 0.75);
+  const del = d3.Delaunay.from(pts, (p) => x(p.t), cy);
+  f.g.append('rect').attr('width', f.iw).attr('height', f.ih).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [mx, my] = d3.pointer(ev), p = pts[del.find(mx, my)];
+      if (Math.hypot(x(p.t) - mx, cy(p) - my) > 24) { hideTip(); return; }
+      showTip(ev, `<b>${esc(day(p.t))}</b> · ${esc(p.sensor)}<br><b>${dfmt(p.d)}</b> <span class="m">(${refl(p.v)} vs ${refl(p.rv)}, reference ${p.dt} min from overpass)</span>`);
+    })
+    .on('pointerleave', hideTip);
+}
+
+function rangeChart(el, rows, keyOf, labelOf, colorFor, rowH, labelW, tipHtml) {
+  if (!rows.length) { empty(el, 'No matched scenes with these filters.'); return; }
+  const f = frame(el, rows.length * rowH + 30, {t: 4, r: 34, b: 24, l: labelW});
+  const ext = [d3.min(rows, (r) => r.q1), d3.max(rows, (r) => r.q3)];
+  const x = d3.scaleLinear().domain([Math.min(-span(), ext[0]), Math.max(span(), ext[1])]).range([0, f.iw]).nice();
+  const y = d3.scaleBand().domain(rows.map(keyOf)).range([0, rows.length * rowH]).padding(0.3);
+  f.g.append('g').attr('class', 'grid').call(d3.axisBottom(x).ticks(5).tickSize(rows.length * rowH).tickFormat('')).call((s) => s.select('.domain').remove());
+  f.g.append('line').attr('class', 'zero').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', rows.length * rowH);
+  f.g.append('g').attr('transform', `translate(0,${rows.length * rowH})`).call(d3.axisBottom(x).ticks(5).tickFormat(tickFmt));
+  const mid = (r) => y(keyOf(r)) + y.bandwidth() / 2;
+  f.g.selectAll('text.name').data(rows).join('text').attr('x', -8).attr('y', mid).attr('dy', '0.35em').attr('text-anchor', 'end').text(labelOf);
+  f.g.selectAll('line.iqr').data(rows).join('line').attr('x1', (r) => x(r.q1)).attr('x2', (r) => x(r.q3)).attr('y1', mid).attr('y2', mid)
+    .style('stroke', colorFor).style('stroke-width', 4).style('opacity', 0.45).style('stroke-linecap', 'round');
+  f.g.selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.median)).attr('cy', mid).attr('r', 4.5).style('fill', colorFor)
+    .style('stroke', 'var(--surface)').style('stroke-width', 1.5);
+  f.g.selectAll('text.n').data(rows).join('text').attr('x', f.iw + 6).attr('y', mid).attr('dy', '0.35em').text((r) => r.n);
+  f.g.selectAll('rect.hit').data(rows).join('rect').attr('x', -labelW).attr('y', (r) => y(keyOf(r))).attr('width', f.iw + labelW + 30).attr('height', y.bandwidth())
+    .style('fill', 'transparent').on('pointermove', (ev, r) => showTip(ev, tipHtml(r))).on('pointerleave', hideTip);
+}
+function drawSat(v) {
+  subtitle($('t-sat'), '{level} difference by satellite', v, true);
+  rangeChart($('ch-sat'), v.bySensor, (r) => r.sensor, (r) => r.sensor, (r) => colorOf(r.constellation), 22, 92,
+    (r) => `<b>${esc(r.sensor)}</b> <span class="m">(${esc(r.constellation)})</span><br>median <b>${dfmt(r.median)}</b> · middle half ${dfmt(r.q1)} to ${dfmt(r.q3)}<br><span class="m">${r.n} scenes, ${esc(r.first)} to ${esc(r.last)}</span>`);
+}
+function drawBand(v) {
+  subtitle($('t-band'), '{level} difference by band', v, false);
+  rangeChart($('ch-band'), v.byBand, (r) => r.band, (r) => LABEL[r.band], (r) => BAND_COLOR[r.band], 26, 84,
+    (r) => `<b>${esc(LABEL[r.band])}</b><br>median <b>${dfmt(r.median)}</b> · middle half ${dfmt(r.q1)} to ${dfmt(r.q3)}<br><span class="m">${r.n} scenes</span>`);
+}
+function drawCatalog(site) {
+  subtitle($('t-cat'), 'What CSDA holds', null, false);
+  const el = $('ch-cat'), rows = site.catalog.map(([year, constellation, items, read]) => ({year, constellation, items, read}));
+  const cols = Array.from(new Set(rows.map((r) => r.constellation))).sort((a, b) => colorIdx(a) - colorIdx(b));
+  const leg = d3.select('#leg-cat').html('');
+  cols.forEach((c) => { const s = leg.append('span'); s.append('i').style('background', colorOf(c)); s.append('span').text(c); });
+  if (!rows.length) { empty(el, 'CSDA has no optical item covering this site window.'); return; }
+  const years = Array.from(new Set(rows.map((r) => r.year))).sort();
+  const table = years.map((year) => Object.assign({year}, ...cols.map((c) => ({[c]: d3.sum(rows.filter((r) => r.year === year && r.constellation === c), (r) => r.items)}))));
+  const stack = d3.stack().keys(cols)(table);
+  const f = frame(el, 260, {t: 10, r: 12, b: 28, l: 48});
+  const x = d3.scaleBand().domain(years).range([0, f.iw]).padding(0.2);
+  const y = d3.scaleLinear().domain([0, d3.max(table, (t) => d3.sum(cols, (c) => t[c]))]).range([f.ih, 0]).nice();
+  f.g.append('g').attr('class', 'grid').call(d3.axisLeft(y).ticks(5).tickSize(-f.iw).tickFormat('')).call((s) => s.select('.domain').remove());
+  const every = Math.ceil(years.length / Math.max(2, Math.floor(f.iw / 44)));
+  f.g.append('g').attr('transform', `translate(0,${f.ih})`).call(d3.axisBottom(x).tickValues(years.filter((_, i) => i % every === 0)));
+  f.g.append('g').call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('~s')));
+  f.g.selectAll('g.layer').data(stack).join('g').style('fill', (s) => colorOf(s.key))
+    .selectAll('rect').data((s) => s).join('rect').attr('x', (d) => x(d.data.year)).attr('width', x.bandwidth())
+    .attr('y', (d) => y(d[1])).attr('height', (d) => Math.max(0, y(d[0]) - y(d[1]))).style('stroke', 'var(--surface)').style('stroke-width', 1);
+  f.g.append('rect').attr('width', f.iw).attr('height', f.ih).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [mx] = d3.pointer(ev), year = years[Math.max(0, Math.min(years.length - 1, Math.floor(mx / x.step())))];
+      const here = rows.filter((r) => r.year === year).sort((a, b) => colorIdx(a.constellation) - colorIdx(b.constellation));
+      showTip(ev, `<b>${esc(year)}</b><br>` + here.map((r) => `${esc(r.constellation)}: ${d3.format(',d')(r.items)}${r.read ? ` <span class="m">(${d3.format(',d')(r.read)} read)</span>` : ''}`).join('<br>'));
+    })
+    .on('pointerleave', hideTip);
+}
+function drawTable(v) {
+  subtitle($('t-table'), '{level}, satellites in view', v, true);
+  $('tbl').replaceChildren(...v.bySensor.map((r) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><i style="background:${colorOf(r.constellation)}"></i>${esc(r.sensor)}</td><td>${esc(r.constellation)}</td><td>${r.n}</td><td>${dfmt(r.median)}</td><td>${dfmt(r.q1)}</td><td>${dfmt(r.q3)}</td><td>${esc(r.first)}</td><td>${esc(r.last)}</td>`;
+    return tr;
+  }));
+}
+
+// ---------------------------------------------------------------- render: only the chosen site's rows are touched
+let token = 0;
+function render() {
+  const my = ++token;
+  load(state.site).then((site) => {
+    if (my !== token) return;
+    let v = views(site);
+    if (!v.groups.includes(state.group) && state.group) { state.group = ''; v = views(site); }
+    if (v.bands.length && !v.bands.includes(state.band)) { state.band = v.bands.includes('red') ? 'red' : v.bands[0]; v = views(site); }
+    drawControls(v); drawFinding(v); drawGlobe();
+    drawTimeline(v); drawBrush(v); drawDrift(v); drawSat(v); drawBand(v); drawCatalog(site); drawTable(v);
+  }).catch((e) => { $('take').textContent = `Could not load ${siteName(state.site)} (${e.message}).`; });
+}
+function showUpdated(text) {
+  const days = Math.floor((Date.now() - new Date(text).getTime()) / 864e5), node = $('updated');
+  node.className = 'updated' + (days > 7 ? ' stale' : '');
+  node.textContent = `Last updated: ${text}` + (days >= 2 && days < 1e4 ? ` · ${days} days ago` : '') + (days > 7 ? ' · due for an update' : '');
+}
+let rt, lastW = 0;   // redraw when the width changes (height changes come from the redraw itself)
+new ResizeObserver((es) => { const w = Math.round(es[0].contentRect.width); if (w === lastW) return; lastW = w; clearTimeout(rt); rt = setTimeout(render, 150); })
+  .observe(document.querySelector('.wrap'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+fillSites(); showUpdated(DATA.updated); render();
+</script>
+<script data-goatcounter="https://pahbs.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

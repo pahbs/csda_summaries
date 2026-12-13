@@ -21,6 +21,7 @@ exists at each site, what has been delivered, what is ready to use, and where ea
  [**Vendor Specs dashboard**](https://pahbs.github.io/csda_summaries/html/vendor_specs.html) | How do the satellites compare in detail, coverage, bands and revisit? |
 | [**Vendor Archive First Look**](https://pahbs.github.io/csda_summaries/html/archive_first_look.html) | Which Candidate Acquisitions does each vendor's archive hold at my site, from each satellite? |
 | [**Earth Observation Archive Density**](https://pahbs.github.io/csda_summaries/html/archive_density.html) | Where and how often has each constellation collected, month by month since 2020? |
+| [**Reference Site Reflectance Check**](https://pahbs.github.io/csda_summaries/html/reference_reflectance.html) | How does each satellite's reflectance compare with RadCalNet, HYPERNETS and AERONET-OC site measurements, scene by scene? |
 | [**Evaluation timeline**](https://pahbs.github.io/csda_summaries/html/timeline.html) | Where does each vendor evaluation stand, and what is next? |
 |
 | [**Footprints map**](https://pahbs.github.io/csda_summaries/html/footprints_csda_map.html) | Which delivered images sit on ADAPT, and where exactly? |
