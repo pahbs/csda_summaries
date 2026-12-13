@@ -99,6 +99,7 @@ button.action:focus-visible, select:focus-visible { outline: 2px solid var(--ink
 svg { display: block; overflow: visible; }
 svg text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
 svg .grid line { stroke: var(--grid); }
+svg rect.tol { fill: var(--ink); opacity: 0.05; }
 svg .domain, svg .tick line { stroke: var(--axis); }
 svg .zero { stroke: var(--ink-3); stroke-dasharray: 3 3; }
 svg .refline { fill: none; stroke: var(--ink); stroke-width: 1.6; }
@@ -108,6 +109,8 @@ svg .refline { fill: none; stroke: var(--ink); stroke-width: 1.6; }
 .range-head b { color: var(--ink); font-weight: 600; }
 #brush .selection { fill: var(--series); fill-opacity: .14; stroke: var(--series); }
 .scroll { max-height: 560px; overflow: auto; }
+.chart svg.pin { display: block; position: sticky; z-index: 1; background: var(--surface); }
+.chart svg.pin-top { top: 0; } .chart svg.pin-bot { bottom: 0; } .chart svg.pin-body { display: block; }
 table.list { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
 .list th, .list td { padding: 4px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; text-align: right; }
 .list th { font-size: 12px; font-weight: 600; color: var(--ink-2); position: sticky; top: 0; background: var(--surface); }
@@ -171,13 +174,13 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
   <div class="card">
     <h2>By satellite</h2>
     <div class="subtitle" id="t-sat"></div>
-    <p class="note">Median difference for each satellite (dot) with its middle half of scenes (bar); the number is its scene count. Satellites with more scenes come first.</p>
+    <p class="note">Median difference for each satellite (dot) with its middle half of scenes (bar); the number is its scene count. Satellites with more scenes come first. Gray shading marks ±5% and ±10% (percent view).</p>
     <div class="scroll"><div class="chart" id="ch-sat"></div></div>
   </div>
   <div class="card">
     <h2>By band</h2>
     <div class="subtitle" id="t-band"></div>
-    <p class="note">Median difference in every band at this site, for the constellation chosen. The bar is the middle half of scenes.</p>
+    <p class="note">Median difference in every band at this site, for the constellation chosen. The bar is the middle half of scenes. Gray shading marks ±5% and ±10% (percent view).</p>
     <div class="chart" id="ch-band"></div>
   </div>
 </div>
@@ -610,13 +613,22 @@ function drawDrift(v) {
 
 function rangeChart(el, rows, keyOf, labelOf, colorFor, rowH, labelW, tipHtml) {
   if (!rows.length) { empty(el, 'No matched scenes with these filters.'); return; }
-  const f = frame(el, rows.length * rowH + 30, {t: 4, r: 34, b: 24, l: labelW});
-  const ext = [d3.min(rows, (r) => r.q1), d3.max(rows, (r) => r.q3)];
-  const x = d3.scaleLinear().domain([Math.min(-span(), ext[0]), Math.max(span(), ext[1])]).range([0, f.iw]).nice();
+  // three stacked svgs so the top and bottom axes stay pinned while the rows scroll
+  el.replaceChildren();
+  const w = Math.max(280, el.clientWidth || el.parentNode.clientWidth || 600), H = rows.length * rowH;
+  const part = (h, cls) => d3.select(el).append('svg').attr('class', cls).attr('width', w).attr('height', h).attr('viewBox', `0 0 ${w} ${h}`);
+  const top = part(24, 'pin pin-top'), body = part(H + 6, 'pin-body'), bot = part(24, 'pin pin-bot');
+  const f = {iw: w - labelW - 34, g: body.append('g').attr('transform', `translate(${labelW},3)`)};
+  const ext = [d3.min(rows, (r) => r.q1), d3.max(rows, (r) => r.q3)], lim = isAbs() ? span() : 10;
+  const x = d3.scaleLinear().domain([Math.min(-lim, ext[0]), Math.max(lim, ext[1])]).range([0, f.iw]).nice();
   const y = d3.scaleBand().domain(rows.map(keyOf)).range([0, rows.length * rowH]).padding(0.3);
+  // ±10% and ±5% tolerance bands (percent view only)
+  if (!isAbs()) f.g.selectAll('rect.tol').data([10, 5]).join('rect').attr('class', 'tol').attr('x', (d) => x(-d)).attr('width', (d) => x(d) - x(-d))
+    .attr('y', 0).attr('height', rows.length * rowH);
+  top.append('g').attr('transform', `translate(${labelW},23)`).call(d3.axisTop(x).ticks(5).tickFormat(tickFmt));
   f.g.append('g').attr('class', 'grid').call(d3.axisBottom(x).ticks(5).tickSize(rows.length * rowH).tickFormat('')).call((s) => s.select('.domain').remove());
   f.g.append('line').attr('class', 'zero').attr('x1', x(0)).attr('x2', x(0)).attr('y1', 0).attr('y2', rows.length * rowH);
-  f.g.append('g').attr('transform', `translate(0,${rows.length * rowH})`).call(d3.axisBottom(x).ticks(5).tickFormat(tickFmt));
+  bot.append('g').attr('transform', `translate(${labelW},0)`).call(d3.axisBottom(x).ticks(5).tickFormat(tickFmt));
   const mid = (r) => y(keyOf(r)) + y.bandwidth() / 2;
   f.g.selectAll('text.name').data(rows).join('text').attr('x', -8).attr('y', mid).attr('dy', '0.35em').attr('text-anchor', 'end').text(labelOf);
   f.g.selectAll('line.iqr').data(rows).join('line').attr('x1', (r) => x(r.q1)).attr('x2', (r) => x(r.q3)).attr('y1', mid).attr('y2', mid)
