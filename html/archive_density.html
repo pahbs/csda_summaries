@@ -34,6 +34,11 @@ body { margin: 0; }
   min-height: 100vh; padding: 24px 20px 48px; }
 .wrap { max-width: 1240px; margin: 0 auto; }
 h1 { font-size: 24px; margin: 0 0 4px; font-weight: 650; }
+.titlebar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.themebtn { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink);
+  font-size: 18px; line-height: 1; cursor: pointer; padding: 0; }
+.themebtn:hover { background: var(--surface-2); }
+.themebtn:focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
 h2 { font-size: 17px; margin: 0 0 2px; font-weight: 620; }
 h3 { font-size: 13px; margin: 0 0 4px; font-weight: 620; }
 .sub { color: var(--ink-2); margin: 0; }
@@ -235,7 +240,7 @@ canvas { display: block; width: 100%; height: auto; border-radius: 8px; backgrou
 </head>
 <body>
 <div class="viz-root"><div class="wrap">
-<h1>Earth Observation Archive Density</h1>
+<div class="titlebar"><h1>Earth Observation Archive Density</h1><button type="button" class="themebtn" id="theme" aria-label="Switch to dark mode" title="Switch to dark mode">◐</button></div>
 <p class="sub">Visualizing constellation acquisitions for each month</p>
 <table class="people" aria-label="Contributors">
   <thead><tr><th scope="col">Contributor</th><th scope="col">Affiliation</th><th scope="col">Role</th><th scope="col">Contact</th></tr></thead>
@@ -694,7 +699,13 @@ $('scale').addEventListener('change', e => { state.scale = e.target.value; show(
 $('speed').addEventListener('change', () => { if (state.timer) { stop(); start(); } });
 $('map').addEventListener('pointermove', e => { const c = cellAt(e); if (c.v) showTip(e, c.v.toLocaleString(), `${units(T())} near ${Math.abs(c.lat).toFixed(0)}°${c.lat >= 0 ? 'N' : 'S'}, ${Math.abs(c.lon).toFixed(0)}°${c.lon >= 0 ? 'E' : 'W'}`); else hideTip(); });
 $('map').addEventListener('pointerleave', hideTip);
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { land = null; applyPalette(); render(); });
+const themeLabel = () => { const next = dark() ? 'light' : 'dark', b = $('theme'); b.title = `Switch to ${next} mode`; b.setAttribute('aria-label', `Switch to ${next} mode`); };
+const retheme = () => { land = null; applyPalette(); render(); themeLabel(); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
+$('theme').addEventListener('click', () => {   // light or dark for this visit, whatever the system setting
+  document.documentElement.dataset.theme = dark() ? 'light' : 'dark'; retheme();
+});
+themeLabel();
 if (DATA.tabs[state.tab].hidden) state.tab = Math.max(0, DATA.tabs.findIndex(t => !t.hidden && !t.pending));   // open on a tab that is shown
 show();
 </script>
