@@ -451,6 +451,26 @@ class CMRProvider(Provider):
                 break
         return features[:max_items] if max_items else features
 
+    def granule_names(self, collection: str, start: Optional[str] = None, end: Optional[str] = None,
+                      page_size: int = 2000) -> List[str]:
+        """Every granule name (GranuleUR) in a collection, optionally within start/end dates: the light references
+        format (about 250 bytes a granule against several KB for full records), for checking holdings at scale."""
+        params = [("provider", self.profile["cmr_provider"]), ("short_name", collection),
+                  ("page_size", page_size), ("sort_key", "start_date")]
+        if start or end:
+            params.append(("temporal", f"{start or ''},{end or ''}"))
+        names: List[str] = []
+        search_after = None
+        while True:
+            headers = {"CMR-Search-After": search_after} if search_after else {}
+            response = self._send("POST", f"{self.url}/granules.xml", headers=headers, data=params)
+            batch = re.findall(r"<name>([^<]+)</name>", response.text)
+            names += batch
+            search_after = response.headers.get("CMR-Search-After")
+            if len(batch) < page_size or not search_after:
+                break
+        return names
+
     def to_feature(self, item: dict) -> dict:
         """One UMM-G granule -> STAC-like item dict."""
         umm, meta = item["umm"], item["meta"]
