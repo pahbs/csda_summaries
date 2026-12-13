@@ -633,6 +633,24 @@ def _delta(frame: List[int]) -> List[int]:
     return out
 
 
+def _write_years(folder: Path, key: str, months: List[str], frames: list, days: Optional[list]) -> List[str]:
+    """A constellation's monthly frames as <key>/<year>.json, so no file nears GitHub's 100 MB limit as the archive grows.
+    Files from an earlier build (and the single <key>.json of before) are removed first. Returns the years, in order."""
+    assert len(frames) == len(months) and (days is None or len(days) == len(months)), key
+    out = folder / key
+    out.mkdir(parents=True, exist_ok=True)
+    for old in list(out.glob("*.json")) + [folder / f"{key}.json"]:
+        old.unlink(missing_ok=True)
+    years = sorted({m[:4] for m in months})
+    for year in years:
+        idx = [i for i, m in enumerate(months) if m[:4] == year]
+        part = {"delta": True, "frames": [frames[i] for i in idx]}
+        if days is not None:
+            part["days"] = [days[i] for i in idx]
+        (out / f"{year}.json").write_text(json.dumps(part, separators=(",", ":")))
+    return years
+
+
 def order_tabs(tabs: List[dict]) -> List[dict]:
     """As on the Archive First Look: commercial vendors by name, then those pending, then the civil missions at the far right."""
     group = lambda t: 2 if t["vendor"] in PUBLIC else 1 if t.get("pending") else 0
@@ -647,14 +665,12 @@ def build(page: Path = PAGE, cell: float = CELL_DEG, data_dir: Optional[Path] = 
     lazy_dir = data_dir or data_repo.folder("archive_density")
     for t in tabs:
         for g in t["groups"]:
-            if g.get("lazy"):   # frames in their own file, read by the page when this constellation is picked
-                lazy_dir.mkdir(exist_ok=True)
-                out = {"delta": True, "frames": [_delta(f) for f in g.pop("frames")]}
-                if g.get("days") is not None:   # days with an acquisition, per cell and month
-                    out["days"] = [_delta(f) for f in g.pop("days")]
+            if g.get("lazy"):   # frames in their own files, one per year, read by the page when this constellation is picked
+                frames = [_delta(f) for f in g.pop("frames")]
+                days = [_delta(f) for f in g.pop("days")] if g.get("days") is not None else None   # days with an acquisition
+                if days is not None:
                     g["has_days"] = True
-                (lazy_dir / f"{g['key']}.json").write_text(json.dumps(out,
-                                                                      separators=(",", ":")))
+                g["years"] = _write_years(lazy_dir, g["key"], [m["month"] for m in g["totals"]], frames, days)
     data = json.dumps({"tabs": tabs, "land": LAND.read_text(encoding="utf-8").strip(), "updated": f"{pd.Timestamp.today():%-d %b %Y}",
                        "data_base": data_base}, separators=(",", ":"))
     page.write_text(TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", data.replace("</", "<\\/")), encoding="utf-8")
@@ -697,9 +713,11 @@ def hide_commercial(page: Path = PAGE) -> None:
                                "groups": [{"constellation": g["constellation"]} for g in t["groups"] if not g.get("parts")]}
     page.write_text(html[:i] + json.dumps(data, separators=(",", ":")).replace("</", "<\\/") + html[j:], encoding="utf-8")
     folder = data_repo.folder("archive_density")
-    for key in keys:
-        if (folder / f"{key}.json").exists():
-            shutil.move(str(folder / f"{key}.json"), str(WITHHELD / f"{key}.json"))
+    for key in keys:   # <key>/ (one file per year), or <key>.json from before the split
+        for name in (key, f"{key}.json"):
+            if (folder / name).exists():
+                shutil.rmtree(WITHHELD / name, ignore_errors=True)
+                shutil.move(str(folder / name), str(WITHHELD / name))
     (WITHHELD / "HIDDEN").write_text(json.dumps(sorted(keys)))
     print(f"commercial data withheld: {len(keys)} groups; page and data repository updated (not pushed)")
 
@@ -709,8 +727,9 @@ def show_commercial(page: Path = PAGE) -> None:
     if not (WITHHELD / "HIDDEN").exists():
         print("nothing withheld"); return
     folder = data_repo.folder("archive_density")
-    for f in WITHHELD.glob("*.json"):
-        shutil.move(str(f), str(folder / f.name))
+    for f in WITHHELD.iterdir():   # each group's folder (or older single file); not the full page or the HIDDEN mark
+        if f.name not in ("archive_density_full.html", "HIDDEN"):
+            shutil.move(str(f), str(folder / f.name))
     shutil.move(str(WITHHELD / "archive_density_full.html"), str(page))
     (WITHHELD / "HIDDEN").unlink()
     print("commercial data shown again; page and data repository updated (not pushed)")

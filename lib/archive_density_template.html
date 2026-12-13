@@ -608,8 +608,12 @@ function show() {
   const need = (t.parts ? groups.filter(g => t.parts.includes(g.constellation)) : [t]).filter(g => g.lazy && !g.frames);
   if (need.length) {
     $('mapTitle').textContent = `${t.vendor} ${t.constellation}`; $('mapNote').textContent = 'Loading the monthly maps…';
-    Promise.all(need.map(g => fetch(`${DATA.data_base}${g.key}.json`).then(r => { if (!r.ok) throw r.status; return r.json(); })
-      .then(d => { g.frames = d.delta ? d.frames.map(undelta) : d.frames; if (d.days) g.dayFrames = d.days.map(undelta); })))
+    const get = url => fetch(url).then(r => { if (!r.ok) throw r.status; return r.json(); });
+    Promise.all(need.map(g => Promise.all(g.years ? g.years.map(y => get(`${DATA.data_base}${g.key}/${y}.json`)) : [get(`${DATA.data_base}${g.key}.json`)])
+      .then(ds => {   // one file per year (older builds: one file), joined back into the months in order
+        const frames = ds.flatMap(d => d.delta ? d.frames.map(undelta) : d.frames);
+        g.frames = frames; if (ds.some(d => d.days)) g.dayFrames = ds.flatMap(d => (d.days || []).map(undelta));
+      })))
       .then(() => { if (G() === g0) show(); })
       .catch(() => { $('mapNote').textContent = 'These maps load on the published page: https://pahbs.github.io/csda_summaries/html/archive_density.html'; });
     return;
