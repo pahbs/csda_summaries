@@ -597,7 +597,7 @@ def tab(key: str, groups, cell: float = CELL_DEG) -> Optional[dict]:
             g["footprints"] = any("wkb" in x and x.wkb.notna().any() for x in tables.values() if len(x))
             g["lazy"] = cell < 1.5   # fine grids are large: each constellation loads when it is picked
         g.update(key=_slug(f"{key}-{name}"), unit=info["unit"], guide=info["guide"], collections=info["collections"],
-                 first=next(m["month"] for m in g["totals"] if m["n"]), fetched_from=start,
+                 first=next(m["month"] for m in g["totals"] if m["n"]), fetched_from=start, planned_from=info.get("start", START),
                  complete=start <= info.get("start", START) and not g.get("progress_note"))
         out.append(g)
     base = list(out)   # combinations are summed in the page from the constellations, so the data are not stored twice
@@ -608,7 +608,8 @@ def tab(key: str, groups, cell: float = CELL_DEG) -> Optional[dict]:
         out.append({"constellation": name, "parts": [p["constellation"] for p in parts], "key": _slug(f"{key}-{name}"),
                     "unit": parts[0]["unit"], "guide": f"{', '.join(p['constellation'] for p in parts)} together, each strip counted once.",
                     "collections": [c for p in parts for c in p["collections"]], "first": min(p["first"] for p in parts),
-                    "fetched_from": max(p["fetched_from"] for p in parts), "complete": all(p["complete"] for p in parts)})
+                    "fetched_from": max(p["fetched_from"] for p in parts), "planned_from": min(p["planned_from"] for p in parts),
+                    "complete": all(p["complete"] for p in parts)})
     vendor = VENDORS[groups[0][1]]["vendor"]
     palette = vendor_palette(vendor)
     for g in out:
@@ -663,14 +664,27 @@ def build(page: Path = PAGE, cell: float = CELL_DEG, data_dir: Optional[Path] = 
     tabs = [t for t in (tab(k, g, cell) for k, g in TABS) if t]
     tabs = order_tabs(tabs + pending_tabs(t["vendor"] for t in tabs))
     lazy_dir = data_dir or data_repo.folder("archive_density")
+    # every timeline starts at the same month, the earliest of all: a tab whose months start later is led by empty months
+    # (added to the totals here; the page adds them to the frames read from the data files, `lead`)
+    axis0 = min(g["totals"][0]["month"] for t in tabs for g in t["groups"] if g.get("totals"))
     for t in tabs:
         for g in t["groups"]:
+            if not g.get("totals"):   # a combination (summed in the page) or a pending tab
+                continue
+            lead = months(axis0, g["totals"][0]["month"])[:-1]
             if g.get("lazy"):   # frames in their own files, one per year, read by the page when this constellation is picked
                 frames = [_delta(f) for f in g.pop("frames")]
                 days = [_delta(f) for f in g.pop("days")] if g.get("days") is not None else None   # days with an acquisition
                 if days is not None:
                     g["has_days"] = True
                 g["years"] = _write_years(lazy_dir, g["key"], [m["month"] for m in g["totals"]], frames, days)
+                g["lead"] = len(lead)
+            else:
+                g["frames"] = [[] for _ in lead] + g["frames"]
+                if g.get("days") is not None:
+                    g["days"] = [[] for _ in lead] + g["days"]
+            blank = dict(n=0, cells=0, sensors={}, clear=0, **({"sats": []} if "sats" in g["totals"][0] else {}))
+            g["totals"] = [dict(blank, month=m) for m in lead] + g["totals"]
     data = json.dumps({"tabs": tabs, "land": LAND.read_text(encoding="utf-8").strip(), "updated": f"{pd.Timestamp.today():%-d %b %Y}",
                        "data_base": data_base}, separators=(",", ":"))
     page.write_text(TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", data.replace("</", "<\\/")), encoding="utf-8")

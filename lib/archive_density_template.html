@@ -217,7 +217,14 @@ canvas { display: block; width: 100%; height: auto; border-radius: 8px; backgrou
 .filters.controls { display: grid; grid-template-columns: max-content 190px 230px max-content max-content 1fr; align-items: center; gap: 10px 22px; }
 .filters.controls .speed { grid-column: 1 / 3; grid-row: 2; }
 .filters.controls .scale { grid-column: 6; grid-row: 1; justify-self: end; }
-.filters.controls .timeline { grid-column: 1 / -1; }
+.filters.controls .tlrow { grid-column: 1 / -1; }
+.tlrow { flex-basis: 100%; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.tlrow .timeline { flex: 1 1 auto; min-width: 0; }
+.tlarrow { flex: 0 0 auto; width: 28px; height: 44px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink);
+  font: 600 20px/1 system-ui, sans-serif; cursor: pointer; padding: 0 0 3px; }
+.tlarrow:hover:not(:disabled) { background: var(--surface-2); }
+.tlarrow:disabled { opacity: .3; cursor: default; }
+.tlarrow:focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
 @media (max-width: 1000px) { .filters.controls { display: flex; } }
 /* the four summary boxes: equal width and height, number and label on one line */
 .answer { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
@@ -248,7 +255,7 @@ canvas { display: block; width: 100%; height: auto; border-radius: 8px; backgrou
   <label>Count <select id="metric" aria-label="Count"><option value="n">Acquisitions</option><option value="days">Days with an acquisition</option></select></label>
   <label class="speed">Speed <select id="speed" aria-label="Speed"><option value="1200">Slow</option><option value="600" selected>Medium</option><option value="250">Fast</option></select></label>
   <label class="scale">Scale <select id="scale" aria-label="Scale"><option value="own">This constellation</option><option value="shared">Shared, all constellations (log)</option></select></label>
-  <div class="timeline" id="timeline" role="slider" tabindex="0" aria-label="Month"></div>
+  <div class="tlrow"><button type="button" class="tlarrow" id="tlPrev" aria-label="Show earlier years" hidden>‹</button><div class="timeline" id="timeline" role="slider" tabindex="0" aria-label="Month"></div><button type="button" class="tlarrow" id="tlNext" aria-label="Show later years" hidden>›</button></div>
 </div>
 <div class="answer" id="answer"></div>
 <div class="card">
@@ -278,7 +285,7 @@ function applyPalette() {
 const TOP = 84, BOTTOM = -62;   // latitudes shown
 const dark = () => getComputedStyle(document.querySelector('.viz-root')).colorScheme === 'dark';
 const css = name => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(name).trim();
-const state = {tab: 0, view: 'month', timer: null, per: {}, group: {}, metric: 'n', scale: 'own'};
+const state = {tab: 0, view: 'month', timer: null, per: {}, win: {}, group: {}, metric: 'n', scale: 'own'};
 function el(tag, props = {}, ...kids) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -415,44 +422,67 @@ function renderLegend(t) {
         : 'One scale for every constellation (logarithmic). Units differ: SuperDove counts single scenes, about 10–20 to a pass, so it reads denser.')
       : 'The scale stays fixed for this constellation, so months compare directly.'}));
 }
+// Months not fetched yet: from where the catalog is meant to start to where reading has reached (none once complete).
+// Months before a satellite's catalog begins are simply empty.
+function unfetched(t) {
+  if (t.complete) return [0, 0];
+  const a = t.totals.findIndex(m => m.month >= (t.planned_from || t.totals[0].month)), b = t.totals.findIndex(m => m.month >= t.fetched_from);
+  return a < 0 || b <= a ? [0, 0] : [a, b];
+}
+// The timeline shows a window of WIN months (all of them when they fit), moved by the arrows or by picking a month outside it
+const WIN = 132, STEP = 60;
+const winOf = t => { const n = t.totals.length, W = Math.min(n, WIN);
+  const ws = Math.max(0, Math.min(n - W, state.win[t.key] ?? n - W)); state.win[t.key] = ws; return [ws, W]; };
+function follow(t, i) {   // keep month i in the window
+  const [ws, W] = winOf(t);
+  if (i < ws) state.win[t.key] = Math.max(0, i - (i % 12));
+  else if (i >= ws + W) state.win[t.key] = Math.min(t.totals.length - W, i - W + 1 + ((11 - (i % 12)) % 12));
+}
 function renderTimeline(t) {
-  const w = 1200, h = 86, top = 18, base = h - 20, n = t.totals.length, bw = w / n, i0 = state.per[t.key], view = state.view;
+  const [ws, W] = winOf(t), n = t.totals.length, we = ws + W;
+  const w = 1200, h = 86, top = 18, base = h - 20, bw = w / W, i0 = state.per[t.key], view = state.view;
   const values = view === 'month' ? t.totals.map(m => m.n) : t.totals.reduce((a, m) => (a.push((a[a.length - 1] || 0) + m.n), a), []);
-  const max = Math.max(1, ...values), y = v => base - (base - top) * v / max, cx = i => i * bw + bw / 2;
+  const max = Math.max(1, ...values), y = v => base - (base - top) * v / max, X = i => (i - ws) * bw, cx = i => X(i) + bw / 2;
   const root = svg('svg', {viewBox: `0 0 ${w} ${h}`, width: '100%', 'aria-hidden': 'true'});
   if (view === 'month') {
-    values.forEach((v, i) => root.append(svg('rect', {x: i * bw + 1, y: y(v), width: Math.max(1, bw - 2), height: base - y(v),
-      fill: i === i0 ? 'var(--series)' : 'var(--muted-mark)'})));   // only the month on the map: this view is not cumulative
+    for (let i = ws; i < we; i++) if (values[i]) root.append(svg('rect', {x: X(i) + (bw > 4 ? 1 : 0.25), y: y(values[i]), width: Math.max(1, bw - (bw > 4 ? 2 : 0.5)),
+      height: base - y(values[i]), fill: i === i0 ? 'var(--series)' : 'var(--muted-mark)'}));   // only the month on the map: this view is not cumulative
   } else {
-    const line = k => values.slice(0, k + 1).map((v, i) => `${i ? 'L' : 'M'}${cx(i)},${y(v)}`).join('');
-    root.append(svg('path', {d: `${line(n - 1)}L${cx(n - 1)},${base}L${cx(0)},${base}Z`, fill: 'var(--muted-mark)', opacity: .45}));
-    root.append(svg('path', {d: `${line(i0)}L${cx(i0)},${base}L${cx(0)},${base}Z`, fill: 'var(--check)'}));
-    root.append(svg('path', {d: line(i0), fill: 'none', stroke: 'var(--series)', 'stroke-width': 2}));
+    const line = (a, b) => d3range(a, b).map((i, k) => `${k ? 'L' : 'M'}${cx(i)},${y(values[i])}`).join('');
+    root.append(svg('path', {d: `${line(ws, we - 1)}L${cx(we - 1)},${base}L${cx(ws)},${base}Z`, fill: 'var(--muted-mark)', opacity: .45}));
+    if (i0 >= ws) { const e = Math.min(i0, we - 1);
+      root.append(svg('path', {d: `${line(ws, e)}L${cx(e)},${base}L${cx(ws)},${base}Z`, fill: 'var(--check)'}));
+      root.append(svg('path', {d: line(ws, e), fill: 'none', stroke: 'var(--series)', 'stroke-width': 2})); }
   }
-  const gap = t.totals.findIndex(m => m.month >= t.fetched_from);   // months before this are not fetched yet
-  if (gap > 0) {
-    root.append(svg('rect', {x: 0, y: top, width: gap * bw, height: base - top, fill: 'var(--surface-2)', stroke: 'var(--grid)', 'stroke-dasharray': '4 3'}));
-    if (gap * bw > 120) root.append(svg('text', {x: gap * bw / 2, y: (top + base) / 2 + 4, 'text-anchor': 'middle', text: 'Not fetched yet'}));
+  const [ga, gb] = unfetched(t), a = Math.max(ga, ws), b = Math.min(gb, we);
+  if (b > a) {
+    root.append(svg('rect', {x: X(a), y: top, width: (b - a) * bw, height: base - top, fill: 'var(--surface-2)', stroke: 'var(--grid)', 'stroke-dasharray': '4 3'}));
+    if ((b - a) * bw > 120) root.append(svg('text', {x: X(a) + (b - a) * bw / 2, y: (top + base) / 2 + 4, 'text-anchor': 'middle', text: 'Not fetched yet'}));
   }
-  t.totals.forEach((m, i) => { if (m.pending) root.append(svg('rect', {x: i * bw, y: top, width: bw, height: base - top,   // not counted yet
-    fill: 'var(--surface-2)', stroke: 'var(--grid)', 'stroke-dasharray': '4 3'})); });
+  for (let i = ws; i < we; i++) if (t.totals[i].pending) root.append(svg('rect', {x: X(i), y: top, width: bw, height: base - top,   // not counted yet
+    fill: 'var(--surface-2)', stroke: 'var(--grid)', 'stroke-dasharray': '4 3'}));
   root.append(svg('line', {x1: 0, x2: w, y1: base, y2: base, stroke: 'var(--axis)'}));
-  t.totals.forEach((m, i) => {
-    const jan = m.month.endsWith('-01'), quarter = /-(04|07|10)$/.test(m.month);
-    if (jan || quarter || i === 0) root.append(svg('line', {x1: i * bw, x2: i * bw, y1: base, y2: base + (jan || i === 0 ? 7 : 4), stroke: 'var(--axis)'}));
-    if (jan || i === 0) root.append(svg('text', {x: i * bw + 3, y: h - 4, text: m.month.slice(0, 4)}));
-  });
-  const x0 = cx(i0), v0 = values[i0];
-  root.append(svg('line', {x1: x0, x2: x0, y1: top - 4, y2: base, stroke: 'var(--ink)', 'stroke-width': 1.5}));
-  root.append(svg('circle', {cx: x0, cy: y(v0), r: 5, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 2}));
-  const k0 = view === 'month' ? sats(t.totals[i0]).length : new Set(t.totals.slice(0, i0 + 1).flatMap(sats)).size;
-  const right = x0 > w - 300;
-  root.append(svg('text', {x: right ? x0 - 8 : x0 + 8, y: top - 6, 'text-anchor': right ? 'end' : 'start', style: 'fill:var(--ink);font-weight:600',
-    text: `${v0.toLocaleString()} acquisitions${view === 'month' ? '' : ' so far'}${k0 ? ` (${nsat(k0)})` : ''}`}));
+  for (let i = ws; i < we; i++) {
+    const m = t.totals[i], jan = m.month.endsWith('-01'), quarter = bw > 4 && /-(04|07|10)$/.test(m.month);
+    if (jan || quarter || i === ws) root.append(svg('line', {x1: X(i), x2: X(i), y1: base, y2: base + (jan || i === ws ? 7 : 4), stroke: 'var(--axis)'}));
+    if ((jan || i === ws) && X(i) < w - 30) root.append(svg('text', {x: X(i) + 3, y: h - 4, text: m.month.slice(0, 4)}));
+  }
+  const v0 = values[i0], k0 = view === 'month' ? sats(t.totals[i0]).length : new Set(t.totals.slice(0, i0 + 1).flatMap(sats)).size;
+  if (i0 >= ws && i0 < we) {
+    const x0 = cx(i0), right = x0 > w - 300;
+    root.append(svg('line', {x1: x0, x2: x0, y1: top - 4, y2: base, stroke: 'var(--ink)', 'stroke-width': 1.5}));
+    root.append(svg('circle', {cx: x0, cy: y(v0), r: 5, fill: 'var(--surface)', stroke: 'var(--ink)', 'stroke-width': 2}));
+    root.append(svg('text', {x: right ? x0 - 8 : x0 + 8, y: top - 6, 'text-anchor': right ? 'end' : 'start', style: 'fill:var(--ink);font-weight:600',
+      text: `${v0.toLocaleString()} acquisitions${view === 'month' ? '' : ' so far'}${k0 ? ` (${nsat(k0)})` : ''}`}));
+  }
   const box = $('timeline'); box.replaceChildren(root);
   box.setAttribute('aria-valuemin', 0); box.setAttribute('aria-valuemax', n - 1); box.setAttribute('aria-valuenow', i0);
   box.setAttribute('aria-valuetext', `${label(t, i0)}: ${v0.toLocaleString()} acquisitions ${view === 'month' ? 'this month' : 'in all'}${k0 ? `, from ${nsat(k0)}` : ''}`);
+  const prev = $('tlPrev'), next = $('tlNext'), scrolls = n > W;
+  prev.hidden = next.hidden = !scrolls; prev.disabled = ws <= 0; next.disabled = we >= n;
+  prev.title = scrolls ? `Earlier: ${t.totals[Math.max(0, ws - STEP)].month.slice(0, 4)}–` : ''; next.title = scrolls ? `Later: to ${t.totals[Math.min(n, we + STEP) - 1].month.slice(0, 4)}` : '';
 }
+const d3range = (a, b) => Array.from({length: Math.max(0, b - a + 1)}, (_, k) => a + k);
 function renderTable(t) {
   const sensors = [...new Set(t.totals.flatMap(m => Object.keys(m.sensors)))].sort(), i0 = state.per[t.key];
   const fold = sensors.length > 8, shown = fold ? [] : sensors;
@@ -537,7 +567,7 @@ function render() {
   if (!T().ck) return;   // still loading: show() renders once the maps arrive, with whatever view was picked meanwhile
   const t = T(), i = state.per[t.key], m = t.totals[i], total = t.totals.slice(0, i + 1).reduce((s, x) => s + x.n, 0), busiest = t.totals.reduce((a, b) => b.n > a.n ? b : a);
   const now = t.totals[i].month === t.partial;
-  const missing = t.totals[i].month < t.fetched_from || !!t.totals[i].pending;
+  const [ua, ub] = unfetched(t), missing = (i >= ua && i < ub) || !!t.totals[i].pending;
   $('month').replaceChildren(name(t.totals[i].month), now ? el('small', {text: ' so far'}) : missing ? el('small', {text: ' not fetched yet'}) : '');
   const tile = (v, k, cls = '') => el('div', {class: 'tile ' + cls}, el('div', {class: 'v', text: v}), el('div', {class: 'k', text: k}));
   // the first tile: satellites contributing in the month on the map (as on the HLS page)
@@ -558,12 +588,12 @@ function render() {
     : 'Every acquisition in the catalog, whatever its cloud cover. Point at a cell for its count.';
   drawMap(); updateGlobe(); renderLegend(t); renderTimeline(t); renderTable(t);
 }
-function go(i) { if (!T().ck) return; state.per[T().key] = i; render(); }
+function go(i) { if (!T().ck) return; state.per[T().key] = i; follow(T(), i); render(); }
 function stop() { clearInterval(state.timer); state.timer = null; $('play').textContent = '▶ Play'; }
 function start() {
   const t = T();
   if (!t.ck) return;
-  if (state.per[t.key] >= t.totals.length - 2) go(0);   // from the latest month, play from the start
+  if (state.per[t.key] >= t.totals.length - 2) go(Math.max(0, t.totals.findIndex(m => m.n)));   // from the latest month, play from the first acquisition
   $('play').textContent = '❚❚ Pause';
   state.timer = setInterval(() => { const n = state.per[T().key] + 1; if (n > T().totals.length - 1) stop(); else go(n); }, +$('speed').value);
 }
@@ -611,8 +641,9 @@ function show() {
     const get = url => fetch(url).then(r => { if (!r.ok) throw r.status; return r.json(); });
     Promise.all(need.map(g => Promise.all(g.years ? g.years.map(y => get(`${DATA.data_base}${g.key}/${y}.json`)) : [get(`${DATA.data_base}${g.key}.json`)])
       .then(ds => {   // one file per year (older builds: one file), joined back into the months in order
-        const frames = ds.flatMap(d => d.delta ? d.frames.map(undelta) : d.frames);
-        g.frames = frames; if (ds.some(d => d.days)) g.dayFrames = ds.flatMap(d => (d.days || []).map(undelta));
+        const lead = () => Array.from({length: g.lead || 0}, () => []);   // the empty months before this tab's catalogs begin
+        g.frames = lead().concat(ds.flatMap(d => d.delta ? d.frames.map(undelta) : d.frames));
+        if (ds.some(d => d.days)) g.dayFrames = lead().concat(ds.flatMap(d => (d.days || []).map(undelta)));
       })))
       .then(() => { if (G() === g0) show(); })
       .catch(() => { $('mapNote').textContent = 'These maps load on the published page: https://pahbs.github.io/csda_summaries/html/archive_density.html'; });
@@ -637,7 +668,7 @@ function show() {
 }
 showUpdated(DATA.updated);
 const tl = $('timeline'); let dragging = false;
-const monthAt = e => { const r = tl.getBoundingClientRect(); return Math.max(0, Math.min(T().totals.length - 1, Math.floor((e.clientX - r.left) / r.width * T().totals.length))); };
+const monthAt = e => { const r = tl.getBoundingClientRect(), [ws, W] = winOf(T()); return Math.max(0, Math.min(T().totals.length - 1, ws + Math.floor((e.clientX - r.left) / r.width * W))); };
 tl.addEventListener('pointerdown', e => { dragging = true; tl.setPointerCapture(e.pointerId); stop(); go(monthAt(e)); });
 tl.addEventListener('pointermove', e => {
   const i = monthAt(e), t = T();
@@ -653,6 +684,9 @@ tl.addEventListener('keydown', e => {
   e.preventDefault(); stop(); go(Math.max(0, Math.min(last, to)));
 });
 $('play').addEventListener('click', () => state.timer ? stop() : start());
+const shift = d => { const t = T(); if (!t.ck) return; const [ws] = winOf(t); state.win[t.key] = ws + d; renderTimeline(t); };
+$('tlPrev').addEventListener('click', () => shift(-STEP));
+$('tlNext').addEventListener('click', () => shift(STEP));
 $('view').addEventListener('change', e => { state.view = e.target.value; render(); });
 $('group').addEventListener('change', e => { stop(); state.group[state.tab] = +e.target.value; show(); });
 $('metric').addEventListener('change', e => { stop(); state.metric = e.target.value; show(); });
