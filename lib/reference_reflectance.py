@@ -32,6 +32,8 @@ BANDS = ["coastal_blue", "blue", "green_i", "green", "yellow", "red", "rededge",
 FIELDS = ["date", "constellation", "sensor", "scene", "level", "clear", "cloud", "off_nadir", "sun_el", "aod", "ref_dt_min", "rsr"]
 # RSR band centers (nm): the response-weighted mean wavelength of each curve in csda_rsr_curve_data.csv
 RSR_CENTER_FILE = SOURCE / "rsr_centers.json"
+# RSR curves for the band picker: each band's response on a 5 nm grid (rcn_pipeline.py rsr)
+RSR_CURVE_FILE = SOURCE / "rsr_curves.json"
 
 
 def _r(v, n=4):
@@ -86,7 +88,8 @@ def build(src: Path = SOURCE) -> Path:
              for s in json.load(open(src / "dash_sites.json"))["rows"]]
     sites = [s for s in sites if s["items"] or s["scenes"]]
     centers = json.loads(RSR_CENTER_FILE.read_text()) if RSR_CENTER_FILE.exists() else {}
-    data = dict(sites=sites, rsr_center=centers, land=LAND.read_text(encoding="utf-8").strip(),
+    curves = json.loads(RSR_CURVE_FILE.read_text()) if RSR_CURVE_FILE.exists() else None
+    data = dict(sites=sites, rsr_center=centers, rsr=curves, land=LAND.read_text(encoding="utf-8").strip(),
                 updated=f"{pd.Timestamp.today():%-d %b %Y}", data_base=data_repo.DATA_URL + "reference_reflectance/")
     PAGE.write_text(TEMPLATE.read_text(encoding="utf-8").replace("/*DATA*/null", json.dumps(data, separators=(",", ":")).replace("</", "<\\/")),
                     encoding="utf-8")

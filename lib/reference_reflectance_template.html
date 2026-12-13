@@ -58,12 +58,22 @@ code { font-size: .92em; }
 .filters .wide { flex-basis: 100%; }
 select { font: inherit; font-size: 13px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
 button.action { font: inherit; font-size: 12.5px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); cursor: pointer; }
-.bands { display: flex; flex-wrap: wrap; gap: 4px; min-height: 26px; align-items: center; }
-.band { font: inherit; font-size: 12.5px; line-height: 1.5; padding: 1px 10px; border-radius: 999px; cursor: pointer;
-  border: 1.5px solid var(--b); background: transparent; color: var(--ink); }
-.band:hover { background: color-mix(in srgb, var(--b) 15%, transparent); }
-.band[aria-checked="true"] { background: var(--b); color: var(--bi); }
-.band:focus-visible, button.action:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.bands { min-height: 26px; color: var(--ink-3); }
+.l-note { color: var(--ink-3); font-weight: 400; }
+.spec .curve { fill-opacity: .07; stroke-width: 1.1; stroke-opacity: .5; }
+.spec .curve.on { fill-opacity: .2; stroke-width: 1.8; stroke-opacity: 1; }
+.spec .curve.hot { stroke-opacity: .95; fill-opacity: .14; }
+.spec .curve.stand { stroke-dasharray: 3 2; }
+.spec .cls { cursor: pointer; outline: none; }
+.spec .cls rect { fill: var(--surface); stroke: var(--b); stroke-width: 1.5; }
+.spec .cls text { fill: var(--ink); font-size: 11.5px; }
+.spec .cls:hover rect, .spec .cls.hot rect { fill: color-mix(in srgb, var(--b) 18%, var(--surface)); }
+.spec .cls[aria-checked="true"] rect { fill: var(--b); }
+.spec .cls[aria-checked="true"] text { fill: var(--bi); font-weight: 600; }
+.spec .cls:focus-visible rect { stroke: var(--ink); stroke-width: 2; }
+.spec .hit { fill: transparent; cursor: pointer; }
+button.action:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 760px) { .filters { position: static; } }
 .finding { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
 .take-row { display: flex; align-items: center; gap: 24px; }
 .take { flex: 1 1 auto; min-width: 0; font-size: 17px; line-height: 1.5; margin: 0; max-width: 70ch; }
@@ -130,7 +140,7 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
   <label>Reflectance<select id="f-level"><option value="S">Surface (atmosphere removed)</option><option value="T">Top of atmosphere</option></select></label>
   <label>Condition<select id="f-clear"><option value="0">Any sky</option><option value="0.9">At least 90% clear</option><option value="0.99">At least 99% clear</option><option value="1">100% clear</option></select></label>
   <label>Difference<select id="f-metric"><option value="pct">Percent of reference</option><option value="abs">Reflectance units</option></select></label>
-  <div class="field wide"><span id="l-band">Band</span><div class="bands" id="bands" role="radiogroup" aria-labelledby="l-band"></div></div>
+  <div class="field wide"><span id="l-band">Band <span class="l-note">· each band's spectral response for the scenes in view; pick a band below its curves</span></span><div class="bands" id="bands" role="radiogroup" aria-labelledby="l-band"></div></div>
 </div>
 
 <section class="finding">
@@ -362,16 +372,109 @@ function drawControls(v) {
   const g = $('f-group');
   g.replaceChildren(new Option('All constellations', ''), ...v.groups.map((x) => new Option(x, x)));
   g.value = v.groups.includes(state.group) ? state.group : '';
-  const bands = $('bands');
-  if (!v.bands.length) { bands.textContent = 'No bands here'; return; }
-  bands.replaceChildren(...v.bands.map((b) => {
-    const btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'band'; btn.textContent = LABEL[b];
-    btn.setAttribute('role', 'radio'); btn.setAttribute('aria-checked', String(b === state.band));
-    btn.style.setProperty('--b', BAND_COLOR[b]); btn.style.setProperty('--bi', BAND_INK[b] || '#fff');
-    btn.addEventListener('click', () => setState({band: b}));
-    return btn;
-  }));
+  drawSpectrum(v);
+}
+
+// ---------------------------------------------------------------- the band picker: RSR curves over the spectrum
+// Curves come from rsr_curves.json (pipeline step "rsr"): each band's response on a 5 nm grid, peak 1, stored as
+// [first grid index, values...]. The curves drawn are those of the scenes in view (site, constellation, reflectance);
+// each band class is a bar spanning where its curves respond at half their peak or more.
+const RSR = DATA.rsr || {grid: [350, 1050, 5], curves: {}};
+const SHORTB = {coastal_blue: 'CB', blue: 'B', green_i: 'G I', green: 'G', yellow: 'Y', red: 'R', rededge: 'RE', rededge2: 'RE2', nir: 'NIR'};
+const STAND = 'gaussian stand-in';
+function curvePts(set, b) {
+  const c = (RSR.curves[set] || {})[b === 'green_i' && !(RSR.curves[set] || {}).green_i ? 'green' : b];
+  if (!c) return null;
+  const [x0, , dx] = RSR.grid;
+  return c.slice(1).map((y, j) => [x0 + (c[0] + j) * dx, y]);
+}
+function drawSpectrum(v) {
+  const el = $('bands');
+  if (!v.bands.length) { el.textContent = 'No bands here'; return; }
+  // curve sets in view, with the constellation and number of scenes behind each
+  const sets = d3.rollups(v.inGroup, (rs) => ({n: rs.length, constellation: rs[0].constellation}), (r) => r.rsr || STAND)
+    .sort((a, b) => colorIdx(a[1].constellation) - colorIdx(b[1].constellation) || d3.ascending(a[0], b[0]));
+  const curves = [];
+  for (const b of v.bands) {
+    const has = new Set(v.inGroup.filter((r) => r.sat[b] != null).map((r) => r.rsr || STAND));
+    for (const [set, info] of sets) {
+      if (!has.has(set)) continue;
+      const pts = curvePts(set, b);
+      if (pts) curves.push({band: b, set, pts, n: info.n, constellation: info.constellation, center: (RSR_CENTER[set] || {})[b]});
+    }
+  }
+  // each class: where its curves are at half their peak or more
+  const classes = v.bands.map((b) => {
+    const cs = curves.filter((c) => c.band === b);
+    const half = cs.flatMap((c) => c.pts.filter((p) => p[1] >= 0.5).map((p) => p[0]));
+    const lo = half.length ? d3.min(half) : CENTER[b] - 10, hi = half.length ? d3.max(half) : CENTER[b] + 10;
+    return {band: b, lo, hi: Math.max(hi, lo + 5), curves: cs};
+  });
+  // greedy lanes, so overlapping classes (a broad green and a narrow green I, say) sit one above the other
+  const lanes = [];
+  classes.slice().sort((a, b) => a.lo - b.lo).forEach((c) => {
+    let i = lanes.findIndex((end) => c.lo > end + 4);
+    if (i < 0) { i = lanes.length; lanes.push(0); }
+    lanes[i] = c.hi; c.lane = i;
+  });
+  const all = curves.flatMap((c) => c.pts.filter((p) => p[1] >= 0.02).map((p) => p[0]));
+  const lo = Math.max(350, Math.floor(((d3.min(all) ?? 400) - 10) / 10) * 10), hi = Math.min(1050, Math.ceil(((d3.max(all) ?? 950) + 10) / 10) * 10);
+  const CH = 58, LH = 21, m = {t: 4, r: 8, b: 18, l: 8};
+  const f = frame(el, m.t + CH + 6 + lanes.length * LH + m.b, m), {g, iw} = f;
+  f.svg.attr('class', 'spec').attr('role', 'none');
+  const x = d3.scaleLinear([lo, hi], [0, iw]), y = d3.scaleLinear([0, 1], [CH, 0]);
+  const laneY = (i) => CH + 6 + i * LH;
+  const ticks = x.ticks(Math.max(3, Math.floor(iw / 70)));
+  g.append('g').attr('transform', `translate(0,${laneY(lanes.length) + 1})`)
+    .call(d3.axisBottom(x).tickValues(ticks).tickFormat((d) => d + (d === ticks[ticks.length - 1] ? ' nm' : '')).tickSizeOuter(0))
+    .call((a) => a.select('.domain').remove());
+  const area = d3.area().x((p) => x(p[0])).y0(CH).y1((p) => y(p[1])).curve(d3.curveMonotoneX);
+  const paths = g.append('g').selectAll('path').data(curves.sort((a, b) => (a.band === state.band) - (b.band === state.band))).join('path')
+    .attr('class', (c) => 'curve' + (c.band === state.band ? ' on' : '') + (c.set === STAND ? ' stand' : ''))
+    .attr('d', (c) => area(c.pts)).attr('fill', (c) => BAND_COLOR[c.band]).attr('stroke', (c) => BAND_COLOR[c.band]);
+  g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', CH + 0.5).attr('y2', CH + 0.5).attr('stroke', 'var(--axis)');
+  const tipFor = (b) => {
+    const cls = classes.find((c) => c.band === b);
+    const byC = d3.rollups(cls.curves, (cs) => ({n: d3.sum(cs, (c) => c.n), cs: d3.extent(cs, (c) => c.center), sets: cs.length, stand: cs.some((c) => c.set === STAND)}), (c) => c.constellation);
+    return `<b>${esc(LABEL[b])}</b> · half-peak span ${cls.lo}–${cls.hi} nm` + byC.map(([con, o]) =>
+      `<br><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${colorOf(con)};margin-right:5px"></i>${esc(con)}: ` +
+      `${o.cs[0] == null ? '' : o.cs[0] === o.cs[1] ? o.cs[0] + ' nm' : o.cs[0] + '–' + o.cs[1] + ' nm'}` +
+      `<span class="m"> · ${o.sets > 1 ? o.sets + ' curves · ' : ''}${d3.format(',d')(o.n)} scenes${o.stand ? ' · dashed: stand-in, no RSR on file' : ''}</span>`).join('');
+  };
+  let hotBand = null;
+  const hot = (b) => {
+    hotBand = b;
+    paths.classed('hot', (c) => c.band === b && b !== state.band);
+    bars.classed('hot', (c) => c.band === b);
+  };
+  // hovering the curves picks the band responding most at that wavelength
+  g.append('rect').attr('class', 'hit').attr('width', iw).attr('height', CH)
+    .on('mousemove', (ev) => {
+      const nm = x.invert(d3.pointer(ev)[0]);
+      let best = null, bv = 0.05;
+      for (const c of curves) { const p = c.pts[Math.round((nm - c.pts[0][0]) / RSR.grid[2])]; if (p && p[1] > bv) { bv = p[1]; best = c.band; } }
+      hot(best); if (best) showTip(ev, tipFor(best)); else hideTip();
+    })
+    .on('mouseleave', () => { hot(null); hideTip(); })
+    .on('click', () => { if (hotBand) setState({band: hotBand}); });
+  const order = classes.slice().sort((a, b) => a.lo - b.lo || a.hi - b.hi).map((c) => c.band);
+  const bars = g.append('g').attr('role', 'radiogroup').attr('aria-labelledby', 'l-band').selectAll('g').data(classes).join('g')
+    .attr('class', 'cls').attr('role', 'radio').attr('tabindex', (c) => c.band === state.band ? 0 : -1)
+    .attr('aria-checked', (c) => String(c.band === state.band)).attr('aria-label', (c) => `${LABEL[c.band]}, ${c.lo} to ${c.hi} nm`)
+    .style('--b', (c) => BAND_COLOR[c.band]).style('--bi', (c) => BAND_INK[c.band] || '#fff')
+    .attr('transform', (c) => `translate(${x(c.lo)},${laneY(c.lane)})`)
+    .on('click', (ev, c) => setState({band: c.band}))
+    .on('mousemove', (ev, c) => { hot(c.band); showTip(ev, tipFor(c.band)); })
+    .on('mouseleave', () => { hot(null); hideTip(); })
+    .on('keydown', (ev, c) => {
+      const i = order.indexOf(c.band), k = ev.key;
+      const nb = k === 'ArrowRight' || k === 'ArrowDown' ? order[Math.min(order.length - 1, i + 1)] : k === 'ArrowLeft' || k === 'ArrowUp' ? order[Math.max(0, i - 1)] : null;
+      if (nb && nb !== c.band) { ev.preventDefault(); setState({band: nb}); requestAnimationFrame(() => { const n = el.querySelector('.cls[tabindex="0"]'); if (n) n.focus(); }); }
+      else if (k === 'Enter' || k === ' ') { ev.preventDefault(); setState({band: c.band}); }
+    });
+  bars.append('rect').attr('width', (c) => Math.max(14, x(c.hi) - x(c.lo))).attr('height', LH - 4).attr('rx', (LH - 4) / 2);
+  bars.append('text').attr('x', (c) => Math.max(14, x(c.hi) - x(c.lo)) / 2).attr('y', (LH - 4) / 2).attr('dy', '0.35em').attr('text-anchor', 'middle')
+    .text((c) => { const w = Math.max(14, x(c.hi) - x(c.lo)); return LABEL[c.band].length * 6.4 + 12 <= w ? LABEL[c.band] : SHORTB[c.band].length * 6.6 + 6 <= w ? SHORTB[c.band] : ''; });
 }
 
 // ---------------------------------------------------------------- the finding and the globe
