@@ -392,7 +392,9 @@ let LAND = null;
 function landRings() {
   if (LAND) return LAND;
   LAND = DATA.land.split('M').filter((p) => p.trim()).map((p) => {
-    const ring = p.replace(/[Zz]/g, '').trim().split(/\s+/).map((xy) => xy.split(',').map(Number)).filter((c) => c.length === 2 && isFinite(c[0]));
+    // the shared outline is stored as x = lon + 180, y = 90 - lat (as the density page draws it)
+    const ring = p.replace(/[Zz]/g, '').trim().split(/\s+/).map((xy) => xy.split(',').map(Number))
+      .filter((c) => c.length === 2 && isFinite(c[0]) && isFinite(c[1])).map(([x, y]) => [x - 180, 90 - y]);
     if (ring.length > 2 && (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1])) ring.push(ring[0]);
     const poly = {type: 'Polygon', coordinates: [ring]};
     if (d3.geoArea(poly) > 2 * Math.PI) ring.reverse();   // d3 wants exterior rings clockwise
