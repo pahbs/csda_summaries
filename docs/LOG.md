@@ -31,6 +31,7 @@ area). Committed work: see `git log`; this log also covers uncommitted work, dec
 
 ## Recent activity (all areas)
 
+- 2026-12-14 · [2] Archive concentration for the mission-and-market commentary: `lib/archive_concentration.py` writes per-constellation Gini (all land cells and imaged cells only), reach and Lorenz curves of imaging days from the published density data, for a 12-month window (default: latest complete months). First run Dec 2025 - Nov 2026, 91,879 land cells: civil Gini 0.18-0.21; SuperDove 0.37 (0.13 over imaged cells); Hydrosat VanZyl 0.46; tasked commercial 0.53-1.00. Outputs in `docs/notes/archive_concentration/`.
 - 2026-12-14 · [4] Russell Ranch moved in the Evaluation Sites sheet (longitude -120.04 -> -121.86, now at UC Davis; it had been near Lake Tahoe). Sites rebuilt (`csda_eval_sites_process.ipynb`): eval sites 665 -> 667, CSDA 242 -> 244, with the sheet's other edits: new San Francisco and San Fernando Valley; Baotou MTF 0.1 -> 0.5 km, SF Bay Bridge and Long Beach Docks 5 km (with view-angle and acquisition limits), Buenos Aires 3 -> 5 km. First look rerun by hand on forest202 (10:24): the 7 new or changed sites searched from 2020 for every vendor.
 - 2026-12-14 · [4] Sites maps (`html/aoi_csda_sites_map.html`, `html/aoi_eval_sites_map.html`, same URLs) restyled like the archive first look and density pages (`lib/sites_map_template.html`, filled in by `csda_eval_sites_map.ipynb`): same tokens, type, byline and Last updated pill, light/dark toggle, leaflet controls and popups restyled, taller map in a card. New *Find sites* box (name, abbreviation, source, place, country, domain, program; comma-separated terms): non-matches fade, the map zooms to matches, a chip per match zooms to it. GoatCounter tag restored (lost in the `1cd8dc6` rebuild), page titles and a viewport added.
 - 2026-12-03 · [7] Vendor Specs sheet: FireSat (Muon / Earth Fire Alliance) band counts 2/1/3 and 50 m GSDs written; swath 14 -> 1500 km and Terra's status are pending in `specs/apply_edits_2026-12-03_pending.gs`. Band-count edits given their sources (105 with a URL, 57 from the sheet's own band columns). `specs/apply_edits.gs` regenerated: running applyEdits lists edits 303-725 with their sources in the sheet's 'Edit log' tab.
@@ -307,6 +308,11 @@ only if needed), never a separate search API.
 ---
 
 ## 2 · Archive analyses: site and global
+
+### 2026-12-14 · Archive concentration: Gini and Lorenz curves of imaging days
+- `lib/archive_concentration.py`: per cell, days with an acquisition summed over 12 months; land = 0.5-degree cells 60S-75N that Landsat 8/9 imaged in at least 6 of the 12 months. Gini over all land cells (never-imaged cells = 0) and over imaged cells only; reach = share of land cells imaged at least once; Lorenz curves ranked most to least imaged. Cloud cover not considered.
+- Hydrosat VanZyl acquisitions roughly tripled from Aug 2026 (about 8-12k to 24-26k a month); its Gini is 0.46 over Dec 2025 - Nov 2026 and 0.51 over Sep - Nov 2026 alone, so the ramp-up does not drive the 12-month value.
+- Figures: `fig_gini_land_cells_<window>.png`, `fig_lorenz_civil_commercial_<window>.png`; table `archive_gini_by_constellation_<window>.csv`.
 
 ### 2026-11-11 · Daily first look, with new sites searched from the start
 - Cron on forest202 at 3 am: `lib/first_look_daily.sh` (lock, log per day in `first_look_cache/logs/`, kept 60 days). Per vendor: compare `archive_dashboard.load_sites()` with `first_look_cache/<vendor>/sites.json` (name -> outline hash); new or changed sites searched from 2020, removed ones dropped; the last 90 days searched again everywhere and replaced; failed windows retried in halves; a vendor still failing keeps its cache and tab. Tabs republished only when their rows change; then `index.json` is rebuilt and the data repo pushed.
