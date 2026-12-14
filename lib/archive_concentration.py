@@ -11,8 +11,9 @@ embedded in html/archive_density.html) and writes, for one 12-month window:
 
 Method
 - A cell's value is its number of days with at least one acquisition, summed over the 12 months ("days" frames).
-- Constellations: every one on the density page with day counts, except Kuva (its full archive is not visible yet) and
-  any with no acquisition on land in the window (IKONOS, QuickBird). Civil = USGS / NASA and ESA.
+- Constellations: every one on the density page with day counts, except Kuva (its full archive is not visible yet; it comes
+  back when it is: LEFT_OUT) and any with no acquisition on land in the window (IKONOS, QuickBird, the retired Doves).
+  Civil = USGS / NASA and ESA.
 - Land cells: 0.5-degree cells between 60S and 75N that Landsat 8/9 imaged in at least 6 of the 12 months.
 - Gini over all land cells counts never-imaged cells as 0; "imaged cells only" drops them. It measures evenness across
   space: each cell's days are totalled over the window, so when in the year a cell was imaged does not enter.
@@ -51,6 +52,7 @@ LEFT_OUT = {"Kuva Space"}          # full archive not visible yet
 LABELS = {   # data key: label used in tables and figures (a constellation not listed keeps the page's name)
     "landsat-landsat-8-and-9": "Landsat 8/9", "sentinel2-sentinel-2": "Sentinel-2",
     "planet-superdove": "SuperDove", "planet-pelican": "Pelican", "planet-tanager": "Tanager",
+    "planet-skysat": "SkySat", "planet-dove-r": "Dove-R", "planet-dove-classic": "Dove-Classic",
     "hydrosat-vanzyl": "Hydrosat VanZyl", "vantor-legion": "Legion", "vantor-worldview-2": "WorldView-2",
     "vantor-worldview-3": "WorldView-3", "vantor-geoeye-1": "GeoEye-1", "airbus-pleiades": "Pléiades",
     "airbus-pleiades-neo": "Pléiades Neo", "airbus-spot-6-7": "SPOT 6/7", "satellogic-aleph-1": "Satellogic Aleph-1",
@@ -287,7 +289,7 @@ def fig_lorenz_explainer(path: Path) -> None:
 MAP_TOP, MAP_BOTTOM = 84, -62   # latitudes the density page shows
 MAP_LAYOUT = [   # rows of the month-map figure: data keys, with None for the legend's slot
     ["landsat-landsat-8-and-9", "sentinel2-sentinel-2", "hydrosat-vanzyl", None],
-    ["planet-superdove", "planet-pelican", "planet-tanager", "kuva-hyperfield"],
+    ["planet-superdove", "planet-pelican", "planet-tanager", "planet-skysat"],
     ["airbus-pleiades", "airbus-pleiades-neo", "airbus-spot-6-7", "satellogic-aleph-1"],
     ["vantor-legion", "vantor-worldview-2", "vantor-worldview-3", "vantor-geoeye-1"],
 ]
@@ -312,11 +314,21 @@ def land_polygons() -> list:
     return polys
 
 
+def satellite_counts(group: dict, month: str) -> tuple:
+    """Satellites that collected in `month`, and in the group's whole archive on the page: from each month's sensor counts
+    (fetched constellations) or satellite list (Landsat, Sentinel-2, SuperDove)."""
+    ids = lambda m: set(m.get("sats") or []) | {k for k, v in (m.get("sensors") or {}).items() if v}
+    in_month = next((ids(m) for m in group["totals"] if m["month"] == month), set())
+    return len(in_month), len(set().union(*(ids(m) for m in group["totals"])))
+
+
 def fig_month_maps(month: str, path: Path, land: np.ndarray | None = None) -> None:
     """One map per constellation on the density page: days with an acquisition in each 0.5-degree cell in `month`,
-    in the page's company colors and its shared monthly scale (the same steps in every panel). Retired constellations
-    with nothing that month (QuickBird, IKONOS) and vendors still pending are left out. With `land` (a land-cell mask,
-    e.g. from statistics()), each panel also gives the share of land cells imaged."""
+    in the page's company colors and its shared monthly scale (the same steps in every panel). Vendors in LEFT_OUT (Kuva),
+    retired constellations (QuickBird, IKONOS, Dove-R, Dove-Classic), vendors still pending and any constellation not on the
+    page yet are left out; an empty slot stays blank. With `land` (a land-cell mask, e.g. from statistics()), each panel also
+    gives the share of land cells imaged. A box in each panel counts the satellites that collected in the month and those in
+    the whole archive on the page (satellite or sensor IDs in the page's monthly totals)."""
     from matplotlib.collections import PolyCollection
     from matplotlib.colors import to_rgb
     tabs = {g["key"]: (t, g) for t in page_data()["tabs"] if not t.get("pending") for g in t["groups"] if g.get("key")}
@@ -349,6 +361,8 @@ def fig_month_maps(month: str, path: Path, land: np.ndarray | None = None) -> No
             if key is None:
                 legend_ax = ax
                 continue
+            if key not in tabs or tabs[key][0]["vendor"] in LEFT_OUT or not tabs[key][1].get("has_days"):
+                continue
             t, g = tabs[key]
             ramp = np.array([to_rgb(c) for c in t["palette"]["map_light"]])
             if t["vendor"] not in [v for v, _ in legend_vendors]:
@@ -367,16 +381,19 @@ def fig_month_maps(month: str, path: Path, land: np.ndarray | None = None) -> No
             note = t["vendor"]
             if land is not None:
                 note += f" · {100 * np.mean(d[land] > 0):.0f}% of land cells"
-            if t["vendor"] in LEFT_OUT:
-                note += "*"
             ax.set_title(name, fontsize=8.5, fontweight="bold", loc="left", pad=10)
+            n_month, n_ever = satellite_counts(g, month)
+            short = pd.Period(month, "M").strftime("%b %Y")
+            sat_text = f"{n_month} of {n_ever} satellite{'s' if n_ever != 1 else ''} imaged in {short}"
+            ax.text(0.015, 0.035, sat_text, transform=ax.transAxes, fontsize=5.6, color="#0b0b0b", va="bottom", ha="left",
+                    zorder=5, bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#d6d5cf", lw=0.4, alpha=0.92))
             ax.text(0, 1.03, note, transform=ax.transAxes, fontsize=6.8, color=PAGE_MUTED, va="bottom")
 
     # legend: each company's six steps, with the day ranges they stand for; it also takes its slot's title space
     pos = legend_ax.get_position()
     legend_ax.set_position([pos.x0, pos.y0, pos.width * 0.78, pos.height + 0.75 * gap_h / height])
     n = len(legend_vendors)
-    legend_ax.set_xlim(0, 6); legend_ax.set_ylim(n + 2.4, -1.3)
+    legend_ax.set_xlim(0, 6); legend_ax.set_ylim(n + 1.6, -1.3)
     legend_ax.text(0, -0.5, "Days imaged in the month", fontsize=7.5, fontweight="bold", va="bottom")
     for k, (vendor, ramp) in enumerate(legend_vendors):
         for s in range(6):
@@ -384,9 +401,6 @@ def fig_month_maps(month: str, path: Path, land: np.ndarray | None = None) -> No
         legend_ax.text(6.15, k + 0.5, vendor, fontsize=6.2, va="center", color=PAGE_MUTED, clip_on=False)
     for s, edge in enumerate([a for a, _ in steps] + [steps[-1][1]]):   # each step's first day, and the month's last
         legend_ax.text(s, n + 0.2, str(edge), fontsize=6.2, ha="center", va="top")
-    if any(t["vendor"] in LEFT_OUT for t, _ in (tabs[k] for r in MAP_LAYOUT for k in r if k)):
-        legend_ax.text(0, n + 1.5, "* full archive not visible yet", fontsize=6.3,
-                       color=PAGE_MUTED, va="top")
     fig.savefig(path, facecolor="white")
     plt.close(fig)
 
