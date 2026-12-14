@@ -293,7 +293,9 @@ MAP_LAYOUT = [   # rows of the month-map figure: data keys, with None for the le
     ["airbus-pleiades", "airbus-pleiades-neo", "airbus-spot-6-7", "satellogic-aleph-1"],
     ["vantor-legion", "vantor-worldview-2", "vantor-worldview-3", "vantor-geoeye-1"],
 ]
-PAGE_LAND, PAGE_OCEAN, PAGE_MUTED = "#e9e8e2", "#f3f2ee", "#52514e"
+PAGE_MUTED = "#52514e"
+# land and water for the printed maps: further apart than on the page (#e9e8e2 on #f3f2ee), neutral so no data color is mistaken
+MAP_LAND, MAP_WATER, MAP_COAST, MAP_FRAME = "#cfcdc4", "#ffffff", "#a9a79e", "#bdbbb3"
 
 
 def day_steps(max_days: int = 31) -> list:
@@ -373,8 +375,10 @@ def fig_month_maps(month: str, path: Path, land: np.ndarray | None = None) -> No
             idx = np.minimum(5, np.floor(np.log(np.maximum(img, 1)) / np.log(32) * 6)).astype(int)
             rgba[..., :3] = ramp[idx]
             rgba[..., 3] = img > 0
-            ax.set_facecolor(PAGE_OCEAN)
-            ax.add_collection(PolyCollection(shapes, facecolor=PAGE_LAND, edgecolor="none"))
+            ax.set_facecolor(MAP_WATER)
+            ax.add_collection(PolyCollection(shapes, facecolor=MAP_LAND, edgecolor=MAP_COAST, linewidth=0.15))
+            for sp in ax.spines.values():
+                sp.set_visible(True); sp.set_color(MAP_FRAME); sp.set_linewidth(0.4)
             ax.imshow(rgba[r0:r1], extent=ext, interpolation="nearest", aspect="auto", zorder=2)
             ax.set_xlim(-180, 180); ax.set_ylim(MAP_BOTTOM, MAP_TOP)
             name = LABELS.get(key, g["constellation"])
