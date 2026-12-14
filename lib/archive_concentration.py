@@ -7,6 +7,7 @@ embedded in html/archive_density.html) and writes, for one 12-month window:
     fig_gini_land_cells_<window>.png              Gini over all land cells and over imaged cells, with reach
     fig_lorenz_civil_commercial_<window>.png      Lorenz curves, civil and commercial small multiples
     fig_lorenz_how_to_read.png                    how to read a Lorenz curve, on made-up constellations
+    fig_month_maps_<YYYYMM>.png                   with --maps: one map per constellation of days imaged in a month
 
 Method
 - A cell's value is its number of days with at least one acquisition, summed over the 12 months ("days" frames).
@@ -20,6 +21,7 @@ Method
 
     python lib/archive_concentration.py                     # latest 12 complete months
     python lib/archive_concentration.py --end 2026-11 --out docs/notes/archive_concentration
+    python lib/archive_concentration.py --maps 2026-08          # also the month maps for August 2026
 
 The data repository is ../csda_summaries_data, or CSDA_DATA_REPO (see lib/data_repo.py).
 """
@@ -282,9 +284,117 @@ def fig_lorenz_explainer(path: Path) -> None:
     plt.close(fig)
 
 
+MAP_TOP, MAP_BOTTOM = 84, -62   # latitudes the density page shows
+MAP_LAYOUT = [   # rows of the month-map figure: data keys, with None for the legend's slot
+    ["landsat-landsat-8-and-9", "sentinel2-sentinel-2", "hydrosat-vanzyl", None],
+    ["planet-superdove", "planet-pelican", "planet-tanager", "kuva-hyperfield"],
+    ["airbus-pleiades", "airbus-pleiades-neo", "airbus-spot-6-7", "satellogic-aleph-1"],
+    ["vantor-legion", "vantor-worldview-2", "vantor-worldview-3", "vantor-geoeye-1"],
+]
+PAGE_LAND, PAGE_OCEAN, PAGE_MUTED = "#e9e8e2", "#f3f2ee", "#52514e"
+
+
+def day_steps(max_days: int = 31) -> list:
+    """The density page's six map steps for days in a month (its shared scale, 1 to 31): (first, last) day of each."""
+    step = lambda v: min(5, int(np.floor(np.log(v) / np.log(max_days + 1) * 6)))
+    out = {}
+    for v in range(1, max_days + 1):
+        out.setdefault(step(v), [v, v])[1] = v
+    return [tuple(out[k]) for k in range(6)]
+
+
+def land_polygons() -> list:
+    """The density page's land outline as (lon, lat) arrays (its path is x = lon + 180, y = 90 - lat)."""
+    polys = []
+    for part in page_data()["land"].split("M")[1:]:
+        xy = np.array([p.split(",") for p in part.replace("Z", "").split()], float)
+        polys.append(np.column_stack([xy[:, 0] - 180, 90 - xy[:, 1]]))
+    return polys
+
+
+def fig_month_maps(month: str, path: Path, land: np.ndarray | None = None) -> None:
+    """One map per constellation on the density page: days with an acquisition in each 0.5-degree cell in `month`,
+    in the page's company colors and its shared monthly scale (the same steps in every panel). Retired constellations
+    with nothing that month (QuickBird, IKONOS) and vendors still pending are left out. With `land` (a land-cell mask,
+    e.g. from statistics()), each panel also gives the share of land cells imaged."""
+    from matplotlib.collections import PolyCollection
+    from matplotlib.colors import to_rgb
+    tabs = {g["key"]: (t, g) for t in page_data()["tabs"] if not t.get("pending") for g in t["groups"] if g.get("key")}
+    steps = day_steps()
+    r0, r1 = int((90 - MAP_TOP) / 0.5), int((90 - MAP_BOTTOM) / 0.5)
+    ext = (-180, 180, MAP_BOTTOM, MAP_TOP)
+    shapes = land_polygons()
+    title_month = pd.Period(month, "M").strftime("%B %Y")
+
+    nrow, ncol = len(MAP_LAYOUT), len(MAP_LAYOUT[0])
+    width, head, gap_w, gap_h = 7.4, 0.78, 0.05, 0.34          # inches, except gap_w (a fraction of a panel's width)
+    pw = 0.98 * width / (ncol + (ncol - 1) * gap_w)            # each panel exactly the page map's shape
+    ph = pw * (MAP_TOP - MAP_BOTTOM) / 360
+    height = head + nrow * ph + (nrow - 1) * gap_h + 0.05
+    fig = plt.figure(figsize=(width, height))
+    gs = GridSpec(nrow, ncol, figure=fig, wspace=gap_w, hspace=gap_h / ph, left=0.01, right=0.99,
+                  top=1 - head / height, bottom=0.05 / height)
+    fig.suptitle(f"Days with an acquisition in {title_month}, by constellation", x=0.01, y=1 - 0.06 / height,
+                 ha="left", va="top", fontsize=10, fontweight="bold")
+    fig.text(0.01, 1 - 0.30 / height, "Each 0.5° cell, by how many days of the month it was imaged: one scale for "
+             "every panel, in each company's colors from the archive density page.", fontsize=7.2, color=PAGE_MUTED,
+             va="top")
+    legend_vendors = []
+    for i, row in enumerate(MAP_LAYOUT):
+        for j, key in enumerate(row):
+            ax = fig.add_subplot(gs[i, j])
+            ax.set_xticks([]); ax.set_yticks([])
+            for s in ax.spines.values():
+                s.set_visible(False)
+            if key is None:
+                legend_ax = ax
+                continue
+            t, g = tabs[key]
+            ramp = np.array([to_rgb(c) for c in t["palette"]["map_light"]])
+            if t["vendor"] not in [v for v, _ in legend_vendors]:
+                legend_vendors.append((t["vendor"], ramp))
+            d = monthly_days(key, [month])[0]
+            rgba = np.zeros((NROW, NCOL, 4))
+            img = d.reshape(NROW, NCOL)
+            idx = np.minimum(5, np.floor(np.log(np.maximum(img, 1)) / np.log(32) * 6)).astype(int)
+            rgba[..., :3] = ramp[idx]
+            rgba[..., 3] = img > 0
+            ax.set_facecolor(PAGE_OCEAN)
+            ax.add_collection(PolyCollection(shapes, facecolor=PAGE_LAND, edgecolor="none"))
+            ax.imshow(rgba[r0:r1], extent=ext, interpolation="nearest", aspect="auto", zorder=2)
+            ax.set_xlim(-180, 180); ax.set_ylim(MAP_BOTTOM, MAP_TOP)
+            name = LABELS.get(key, g["constellation"])
+            note = t["vendor"]
+            if land is not None:
+                note += f" · {100 * np.mean(d[land] > 0):.0f}% of land cells"
+            if t["vendor"] in LEFT_OUT:
+                note += "*"
+            ax.set_title(name, fontsize=8.5, fontweight="bold", loc="left", pad=10)
+            ax.text(0, 1.03, note, transform=ax.transAxes, fontsize=6.8, color=PAGE_MUTED, va="bottom")
+
+    # legend: each company's six steps, with the day ranges they stand for; it also takes its slot's title space
+    pos = legend_ax.get_position()
+    legend_ax.set_position([pos.x0, pos.y0, pos.width * 0.78, pos.height + 0.75 * gap_h / height])
+    n = len(legend_vendors)
+    legend_ax.set_xlim(0, 6); legend_ax.set_ylim(n + 2.4, -1.3)
+    legend_ax.text(0, -0.5, "Days imaged in the month", fontsize=7.5, fontweight="bold", va="bottom")
+    for k, (vendor, ramp) in enumerate(legend_vendors):
+        for s in range(6):
+            legend_ax.add_patch(plt.Rectangle((s + 0.04, k + 0.1), 0.92, 0.8, color=ramp[s], lw=0))
+        legend_ax.text(6.15, k + 0.5, vendor, fontsize=6.2, va="center", color=PAGE_MUTED, clip_on=False)
+    for s, edge in enumerate([a for a, _ in steps] + [steps[-1][1]]):   # each step's first day, and the month's last
+        legend_ax.text(s, n + 0.2, str(edge), fontsize=6.2, ha="center", va="top")
+    if any(t["vendor"] in LEFT_OUT for t, _ in (tabs[k] for r in MAP_LAYOUT for k in r if k)):
+        legend_ax.text(0, n + 1.5, "* full archive not visible yet", fontsize=6.3,
+                       color=PAGE_MUTED, va="top")
+    fig.savefig(path, facecolor="white")
+    plt.close(fig)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--end", help="last month of the 12-month window, YYYY-MM (default: latest complete month)")
+    ap.add_argument("--maps", nargs="*", default=[], metavar="YYYY-MM", help="also draw the month maps for these months")
     ap.add_argument("--out", default=str(REPO / "docs" / "notes" / "archive_concentration"), help="output folder")
     a = ap.parse_args()
     plt.switch_backend("Agg")   # files only; importing the module (e.g. in a notebook) keeps the inline backend
@@ -298,7 +408,9 @@ def main() -> None:
     fig_gini(S, out / f"fig_gini_land_cells_{tag}.png")
     fig_lorenz(S, days, out / f"fig_lorenz_civil_commercial_{tag}.png")
     fig_lorenz_explainer(out / "fig_lorenz_how_to_read.png")
-    print(f"{months[0]} to {months[-1]}, {n_land:,} land cells; wrote 4 files to {out}")
+    for m in a.maps:
+        fig_month_maps(m, out / f"fig_month_maps_{m.replace('-', '')}.png", land=land)
+    print(f"{months[0]} to {months[-1]}, {n_land:,} land cells; wrote {4 + len(a.maps)} files to {out}")
     print(S[["name", "gini_all", "gini_imaged", "reach_pct"]].round(2).to_string(index=False))
 
 
