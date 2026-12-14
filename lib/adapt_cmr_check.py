@@ -179,6 +179,8 @@ def read_footprint(gdb: Path = FOOTPRINT, rebuild: bool = False) -> pd.DataFrame
     for c in ("cloudcover", "off_nadir", "cent_lat", "cent_long", "area_km2", "file_sz"):
         if c in fp:
             fp[c] = pd.to_numeric(fp[c], errors="coerce")
+    if "cloudcover" in fp:
+        fp.loc[fp.cloudcover < 0, "cloudcover"] = np.nan   # -999: not recorded
     if "cloudcover" in fp and fp.cloudcover.max() <= 1:   # stored as a fraction: percent, like CMR's pages
         fp["cloudcover"] = fp.cloudcover * 100
     for c in ("sat", "prod_code", "spec_type", "sensor", "country", "adapt_status", "file_fmt", "prod_short", "source",
