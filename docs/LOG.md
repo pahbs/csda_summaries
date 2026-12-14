@@ -31,6 +31,8 @@ area). Committed work: see `git log`; this log also covers uncommitted work, dec
 
 ## Recent activity (all areas)
 
+- 2026-12-14 · [4] Russell Ranch moved in the Evaluation Sites sheet (longitude -120.04 -> -121.86, now at UC Davis; it had been near Lake Tahoe). Sites rebuilt (`csda_eval_sites_process.ipynb`): eval sites 665 -> 667, CSDA 242 -> 244, with the sheet's other edits: new San Francisco and San Fernando Valley; Baotou MTF 0.1 -> 0.5 km, SF Bay Bridge and Long Beach Docks 5 km (with view-angle and acquisition limits), Buenos Aires 3 -> 5 km. First look rerun by hand on forest202 (10:24): the 7 new or changed sites searched from 2020 for every vendor.
+- 2026-12-14 · [4] Sites maps (`html/aoi_csda_sites_map.html`, `html/aoi_eval_sites_map.html`, same URLs) restyled like the archive first look and density pages (`lib/sites_map_template.html`, filled in by `csda_eval_sites_map.ipynb`): same tokens, type, byline and Last updated pill, light/dark toggle, leaflet controls and popups restyled, taller map in a card. New *Find sites* box (name, abbreviation, source, place, country, domain, program; comma-separated terms): non-matches fade, the map zooms to matches, a chip per match zooms to it. GoatCounter tag restored (lost in the `1cd8dc6` rebuild), page titles and a viewport added.
 - 2026-12-03 · [7] Vendor Specs sheet: FireSat (Muon / Earth Fire Alliance) band counts 2/1/3 and 50 m GSDs written; swath 14 -> 1500 km and Terra's status are pending in `specs/apply_edits_2026-12-03_pending.gs`. Band-count edits given their sources (105 with a URL, 57 from the sheet's own band columns). `specs/apply_edits.gs` regenerated: running applyEdits lists edits 303-725 with their sources in the sheet's 'Edit log' tab.
 - 2026-12-03 · [7] Vendor Specs sheet: new columns VNIR Bands, SWIR Bands, Thermal Bands (CY-DA; pan, stereo copies, VIIRS day/night and ECOSTRESS's 1.6 um geolocation band not counted), filled for 89 rows, plus 16 missing SWIR/TIR GSDs (batch `specs/public_check_2026-12-03_band_types.csv`, edits 557-718). Imaging Specs scatter: one point per band type at its own GSD, shape by type, a line joining a platform's types; thermal-only sensors now plotted.
 - 2026-12-03 · [6] RSR database: ASTER and EO-1 ALI (USGS Spectral Characteristics Viewer), ECOSTRESS (JPL SRF), and EMIT, Hyperion, PRISMA (modeled from NASA/USGS/ASI band centers and FWHM) added to both `csda_rsr_curve_data.csv` copies (`rsr/added/build_civil_rsr.py`; backups `*_pre_civil_2026-12-03.csv`); Spectral Response tab has their panels.
@@ -506,6 +508,11 @@ only if needed), never a separate search API.
 ---
 
 ## 4 · Sites and AOIs
+
+### 2026-12-14 · Russell Ranch location; sites maps restyled with a Find box
+- Sheet edit: Russell Ranch 38.558 N 120.039 W -> 38.557845 N 121.863457 W (UC Davis). Rebuilt with `csda_eval_sites_process.ipynb` on forest202 (backups of the notebooks and both geojsons in `multistac/nb_runs/*_before_20261214.*`). Other sheet edits picked up: San Francisco and San Fernando Valley added (CSDA); Baotou MTF `aoi_size_km` 0.1 -> 0.5 (reverses the 0.1 km box of `b0c80f9`); SF Bay Bridge, Long Beach Docks 5 km with limits; Buenos Aires 5 km; Los Angeles limits and contact; Tianjin Docks and San Mateo Bridge assessment text.
+- First look: the daily job's new-or-changed-site search ran by hand (10:24), not waiting for 3 am.
+- Sites maps: page around the leaflet widget is `lib/sites_map_template.html` (inserted after the body tag opens and before it closes; placeholders filled per map). Each site's outline and rings have layer IDs `site_<n>`, `vk_<n>`, `vc_<n>`; the Find box gets the site table through `htmlwidgets::onRender` and reaches layers with `map.layerManager.getLayer('shape', id)`. Leaflet's hover reset restores the fill, so faded sites are faded again on mouseout. Not checked in a browser before publishing (none on ADAPT).
 
 ### 2026-11-05 · SLI-FUSION AOIs in the Evaluation Sites database (`sites/sli_fusion_aois/`)
 - Package built with NASA Chat from the SLI FUSION SharePoint material: 41 AOIs (12 wildfire, 9 FireSense-campaign fires, 11 USGS ARD

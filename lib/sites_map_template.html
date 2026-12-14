@@ -1,0 +1,189 @@
+<!-- Page around the sites map (notebooks/csda_eval_sites_map.ipynb): the part above MAP goes right after the body tag opens,
+     the rest right before it closes, so the leaflet widget sits in the map card. Placeholders (names in double braces) are filled in by the notebook.
+     Same tokens, type and header as html/archive_first_look.html and html/archive_density.html. -->
+<style>
+:root {
+  --surface: #fcfcfb; --surface-2: #f3f2ee; --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #6f6e69; --grid: #e1e0d9; --axis: #c3c2b7;
+  --series: #2a78d6; --link: #1c5cab; --wip-bg: #fef3c7; --wip-ink: #92400e;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface: #1a1a19; --surface-2: #232322; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #a3a297; --grid: #2c2c2a; --axis: #383835;
+    --series: #3987e5; --link: #86b6ef; --wip-bg: #4a3a12; --wip-ink: #f5d38a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #1a1a19; --surface-2: #232322; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #a3a297; --grid: #2c2c2a; --axis: #383835;
+  --series: #3987e5; --link: #86b6ef; --wip-bg: #4a3a12; --wip-ink: #f5d38a;
+}
+* { box-sizing: border-box; }
+body { margin: 0 !important; padding: 0 !important; background: var(--surface) !important; }
+.viz-root { background: var(--surface); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh; padding-block: 24px 48px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1240px; margin: 0 auto; }
+.titlebar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.eyebrow { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+h1 { font-size: 24px; margin: 0 0 4px; font-weight: 650; text-wrap: balance; }
+h1 a { color: inherit; text-decoration: none; border-bottom: 2px solid var(--axis); }
+h1 a:hover { border-bottom-color: var(--link); }
+.subhead { color: var(--ink-2); font-size: 15.5px; margin: 0 0 6px; }
+.note { color: var(--ink-2); font-size: 12.5px; margin: 0 0 10px; }
+a { color: var(--link); }
+code { font-size: .92em; background: var(--surface-2); padding: 0 5px; border-radius: 4px; }
+.themebtn { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink);
+  font-size: 18px; line-height: 1; cursor: pointer; padding: 0; }
+.themebtn:hover { background: var(--surface-2); }
+.themebtn:focus-visible { outline: 2px solid var(--series); outline-offset: 2px; }
+/* "Last updated": a neutral ink pill; the age is added when it is over a day, and flagged past a week (as on the first look) */
+.updated { display: inline-block; padding: 1px 9px; border-radius: 9999px; background: var(--ink); color: var(--surface); font-weight: 600; font-size: 11.5px; white-space: nowrap; }
+.updated.stale { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.wip { display: inline-block; white-space: nowrap; padding: 1px 9px; border-radius: 9999px; font-weight: 600; font-size: 11.5px; background: var(--wip-bg); color: var(--wip-ink); }
+.warn { background: var(--surface-2); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; margin: 12px 0 0; }
+.warn p { margin: 0; }
+.warn p + p { margin-top: 6px; }
+.finder { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 18px 0 8px; font-size: 14px; }
+.finder label { font-weight: 620; }
+.finder input { font: inherit; font-size: 14px; width: min(460px, 100%); padding: 5px 10px; border-radius: 8px; border: 1px solid var(--axis);
+  background: var(--surface); color: var(--ink); }
+.finder .note { margin: 0; }
+.hits { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.hits:empty { display: none; }
+.hit { font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 9999px;
+  border: 1px solid var(--axis); background: var(--surface); color: var(--ink); cursor: pointer; max-width: 100%; }
+.hit:hover, .hit:focus-visible { background: var(--surface-2); outline: none; border-color: var(--ink-3); }
+.hit span { color: var(--ink-3); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hit .dot, .pop .dot { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 auto; display: inline-block; }
+.hits .more { font-size: 12.5px; color: var(--ink-3); align-self: center; }
+.card { background: var(--surface); border: 1px solid var(--grid); border-radius: 12px; padding: 12px; }
+#htmlwidget_container { border-radius: 8px; overflow: hidden; }
+#htmlwidget_container .html-widget { height: min(74vh, 720px) !important; min-height: 420px; }
+/* leaflet controls in the page's type and colors */
+.leaflet-container { font: 12px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important; background: var(--surface-2) !important; }
+.leaflet-control-layers, .info.legend { background: var(--surface) !important; color: var(--ink) !important; border: 1px solid var(--grid) !important;
+  border-radius: 8px !important; box-shadow: 0 1px 4px rgba(0,0,0,.14) !important; }
+.leaflet-control-layers-expanded { padding: 8px 12px 8px 8px !important; }
+.leaflet-control-layers-separator { border-top-color: var(--grid) !important; }
+.leaflet-control-layers label { font-size: 12.5px; }
+.info.legend { font: 12px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif !important; padding: 8px 10px !important; }
+.info.legend strong { font-weight: 620; display: inline-block; margin-bottom: 4px; }
+.info.legend i { width: 12px !important; height: 12px !important; border-radius: 3px; margin: 2px 6px 0 0 !important; }
+.leaflet-bar { border: 1px solid var(--grid) !important; box-shadow: 0 1px 4px rgba(0,0,0,.14) !important; border-radius: 8px !important; overflow: hidden; }
+.leaflet-bar a { background: var(--surface) !important; color: var(--ink) !important; border-bottom-color: var(--grid) !important; }
+.leaflet-bar a:hover { background: var(--surface-2) !important; }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--surface) !important; color: var(--ink) !important; box-shadow: 0 2px 8px rgba(0,0,0,.2) !important; }
+.leaflet-popup-content-wrapper { border-radius: 10px !important; }
+.leaflet-container a.leaflet-popup-close-button { color: var(--ink-3) !important; }
+.leaflet-tooltip { background: var(--surface) !important; color: var(--ink) !important; border: 1px solid var(--axis) !important; border-radius: 6px !important; box-shadow: none !important; }
+.leaflet-tooltip-top:before { border-top-color: var(--axis) !important; }
+.leaflet-tooltip-bottom:before { border-bottom-color: var(--axis) !important; }
+.leaflet-tooltip-left:before { border-left-color: var(--axis) !important; }
+.leaflet-tooltip-right:before { border-right-color: var(--axis) !important; }
+.leaflet-control-scale-line { background: color-mix(in oklab, var(--surface) 80%, transparent) !important; color: var(--ink) !important; border-color: var(--ink-2) !important; }
+.leaflet-control-attribution { background: color-mix(in oklab, var(--surface) 80%, transparent) !important; color: var(--ink-3) !important; }
+.leaflet-control-attribution a { color: var(--link) !important; }
+.pop { font-size: 12.5px; min-width: 210px; }
+.pop .name { font-size: 14px; font-weight: 650; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.pop dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 0; }
+.pop dt { color: var(--ink-2); }
+.pop dd { margin: 0; }
+@media (max-width: 640px) { h1 { font-size: 20px; } .leaflet-control-layers-expanded { max-height: 40vh; overflow-y: auto; } }
+</style>
+<div class="viz-root"><div class="wrap">
+<div class="titlebar"><div><p class="eyebrow">{{EYEBROW}}</p><h1>{{HEADING}}</h1></div>
+  <button type="button" class="themebtn" id="theme" aria-label="Switch to dark mode" title="Switch to dark mode">◐</button></div>
+<p class="subhead">{{LEDE}}</p>
+<p class="note" style="margin:4px 0 0">Paul Montesano, PhD · NASA Goddard Space Flight Center; ESSIC · CSDA Multispectral Optical SME Group ·
+  <a href="mailto:paul.m.montesano@nasa.gov">paul.m.montesano@nasa.gov</a> · <span id="updated"></span></p>
+<div class="warn">
+  <p>Each AOI has a unique name (<code>Site Name</code>), its outline in the <a href="{{GEOJSON_URL}}" target="_blank">GeoJSON</a>, and attributes describing the site.
+    AOIs are drawn with a <b>25 km vicinity ring</b> for ease of display and <b>colored by the site's source</b>. Click a site for details.</p>
+  <p><span class="wip">Work in progress</span> <i>AOIs can be added, updated or adjusted.</i></p>
+</div>
+<div class="finder"><label for="find">Find sites</label>
+  <input type="search" id="find" placeholder="Name, source, place or country (e.g. AERONET, Brazil); separate several with commas" autocomplete="off">
+  <span class="note" id="findNote"></span></div>
+<div class="hits" id="hits"></div>
+<div class="card">
+<!-- MAP -->
+</div>
+</div></div>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+  // light or dark: follows the system setting unless the button picks one for this visit
+  const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+  const themeLabel = () => { const next = dark() ? 'light' : 'dark', b = $('theme'); b.title = `Switch to ${next} mode`; b.setAttribute('aria-label', `Switch to ${next} mode`); };
+  $('theme').addEventListener('click', () => { document.documentElement.dataset.theme = dark() ? 'light' : 'dark'; themeLabel(); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeLabel);
+  themeLabel();
+
+  // "Last updated: 14 Dec 2026", with the age once it is over a day; past a week it is flagged
+  (function (text) {
+    const days = Math.floor((Date.now() - new Date(text).getTime()) / 864e5), node = $('updated');
+    node.className = 'updated' + (days > 7 ? ' stale' : '');
+    node.textContent = `Last updated: ${text}` + (days >= 2 && days < 1e4 ? ` · ${days} days ago` : '') + (days > 7 ? ' · due for an update' : '');
+  })('{{UPDATED}}');
+
+  // Find sites: matches name, abbreviation, source, place, country, domain and program; several terms separated by commas.
+  // Sites that do not match are faded on the map, the map zooms to the matches, and each match is a chip that zooms to that site.
+  const MAX_CHIPS = 40;
+  let map = null, S = null, timer = null;
+  function layers(i) {
+    const lm = map.layerManager, id = S.id[i];
+    return {site: lm.getLayer('shape', 'site_' + id), ring: lm.getLayer('shape', 'vk_' + id), ringc: lm.getLayer('shape', 'vc_' + id)};
+  }
+  // a site's own style, kept the first time it is faded; leaflet's hover reset restores the fill, so a faded site is faded again after it
+  function remember(l, dim) {
+    if (l._orig) return;
+    l._orig = {opacity: l.options.opacity, fillOpacity: l.options.fillOpacity};
+    l._dim = {opacity: l._orig.opacity * dim, fillOpacity: l._orig.fillOpacity * dim};
+    l.on('mouseout', () => { if (l._faded) l.setStyle(l._dim); });
+  }
+  function show(l, on, dim) {
+    if (!l) return; remember(l, dim);
+    l._faded = !on; l.setStyle(on ? l._orig : l._dim);
+  }
+  function bounds(i) { return L.latLngBounds([S.ymin[i], S.xmin[i]], [S.ymax[i], S.xmax[i]]); }
+  function zoomTo(i) {
+    map.fitBounds(bounds(i).pad(0.6), {maxZoom: 13});
+    const l = layers(i).site;
+    if (l && map.hasLayer(l)) setTimeout(() => l.openPopup(), 350);
+  }
+  function run() {
+    const terms = $('find').value.toLowerCase().split(',').map(t => t.trim()).filter(Boolean), n = S.id.length;
+    const hits = [];
+    for (let i = 0; i < n; i++) {
+      const on = !terms.length || terms.some(t => S.hay[i].includes(t));
+      if (on && terms.length) hits.push(i);
+      const ly = layers(i);
+      show(ly.site, on, 0.15); show(ly.ring, on, 0.1); show(ly.ringc, on, 0.1);
+    }
+    const nsrc = new Set(S.source.filter(Boolean)).size;
+    if (!terms.length) { $('findNote').textContent = `${n.toLocaleString()} sites from ${nsrc} sources`; $('hits').innerHTML = ''; return; }
+    $('findNote').textContent = hits.length ? `${hits.length.toLocaleString()} of ${n.toLocaleString()} sites match` : 'No site matches';
+    hits.sort((a, b) => S.name[a].localeCompare(S.name[b]));
+    $('hits').innerHTML = hits.slice(0, MAX_CHIPS).map(i =>
+      `<button type="button" class="hit" data-i="${i}" title="Zoom to ${esc(S.name[i])}"><i class="dot" style="background:${S.color[i]}"></i>${esc(S.name[i])}` +
+      `<span>${esc([S.source[i], S.country[i]].filter(Boolean).join(' · '))}</span></button>`).join('') +
+      (hits.length > MAX_CHIPS ? `<span class="more">+${(hits.length - MAX_CHIPS).toLocaleString()} more on the map</span>` : '');
+    if (hits.length) {
+      const b = bounds(hits[0]); hits.forEach(i => b.extend(bounds(i)));
+      map.fitBounds(b.pad(0.15), {maxZoom: 9});
+    }
+  }
+  function ready(m, data) {
+    map = m; S = data;
+    S.hay = S.id.map((_, i) => [S.name, S.abbrev, S.source, S.location, S.country, S.domain, S.program].map(c => c[i] || '').join(' | ').toLowerCase());
+    $('find').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 180); });
+    $('hits').addEventListener('click', e => { const b = e.target.closest('.hit'); if (b) zoomTo(+b.dataset.i); });
+    run();
+  }
+  window.sitesMapReady = ready;
+  if (window._sitesMapPending) ready(...window._sitesMapPending);
+})();
+</script>
+<script data-goatcounter="https://pahbs.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
