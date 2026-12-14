@@ -6,11 +6,15 @@ embedded in html/archive_density.html) and writes, for one 12-month window:
     archive_gini_by_constellation_<window>.csv    per-constellation statistics
     fig_gini_land_cells_<window>.png              Gini over all land cells and over imaged cells, with reach
     fig_lorenz_civil_commercial_<window>.png      Lorenz curves, civil and commercial small multiples
+    fig_lorenz_how_to_read.png                    how to read a Lorenz curve, on made-up constellations
 
 Method
 - A cell's value is its number of days with at least one acquisition, summed over the 12 months ("days" frames).
+- Constellations: every one on the density page with day counts, except Kuva (its full archive is not visible yet) and
+  any with no acquisition on land in the window (IKONOS, QuickBird). Civil = USGS / NASA and ESA.
 - Land cells: 0.5-degree cells between 60S and 75N that Landsat 8/9 imaged in at least 6 of the 12 months.
-- Gini over all land cells counts never-imaged cells as 0; "imaged cells only" drops them.
+- Gini over all land cells counts never-imaged cells as 0; "imaged cells only" drops them. It measures evenness across
+  space: each cell's days are totalled over the window, so when in the year a cell was imaged does not enter.
 - Lorenz curves rank cells from most to least imaged; the shaded gap from the diagonal is half the Gini.
 - Cloud cover is not considered.
 
@@ -26,8 +30,6 @@ import json
 import os
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -39,9 +41,12 @@ DATA_REPO = Path(os.environ.get("CSDA_DATA_REPO", REPO.parent / "csda_summaries_
 PAGE = REPO / "html" / "archive_density.html"
 NCOL, NROW = 720, 360
 NC = NCOL * NROW
-CIV, COM = "#0072B2", "#D55E00"   # Okabe-Ito blue and vermillion
+CIV, COM = "#2a78d6", "#eb6834"   # the density page's civil and commercial colors
+MARKER = {"Civil": "s", "Commercial": "o"}
+CIVIL_OWNERS = {"USGS / NASA", "ESA"}
+LEFT_OUT = {"Kuva Space"}          # full archive not visible yet
 
-CONSTELLATIONS = {   # data key: label, in the order of the page's tabs
+LABELS = {   # data key: label used in tables and figures (a constellation not listed keeps the page's name)
     "landsat-landsat-8-and-9": "Landsat 8/9", "sentinel2-sentinel-2": "Sentinel-2",
     "planet-superdove": "SuperDove", "planet-pelican": "Pelican", "planet-tanager": "Tanager",
     "hydrosat-vanzyl": "Hydrosat VanZyl", "vantor-legion": "Legion", "vantor-worldview-2": "WorldView-2",
@@ -49,7 +54,7 @@ CONSTELLATIONS = {   # data key: label, in the order of the page's tabs
     "airbus-pleiades-neo": "Pléiades Neo", "airbus-spot-6-7": "SPOT 6/7", "satellogic-aleph-1": "Satellogic Aleph-1",
     "kuva-hyperfield": "Kuva Hyperfield",
 }
-CIVIL = {"landsat-landsat-8-and-9", "sentinel2-sentinel-2"}
+LANDSAT = "landsat-landsat-8-and-9"
 SHORT = {"Hydrosat VanZyl": "Hydrosat", "Satellogic Aleph-1": "Satellogic", "Kuva Hyperfield": "Kuva"}
 STYLE = {"font.size": 9, "axes.labelsize": 9, "axes.titlesize": 9, "xtick.labelsize": 7, "ytick.labelsize": 7,
          "legend.fontsize": 8, "legend.frameon": False, "axes.spines.top": False, "axes.spines.right": False,
@@ -62,6 +67,20 @@ def page_data() -> dict:
     tag = '<script type="application/json" id="data">'
     i = html.index(tag) + len(tag)
     return json.loads(html[i:html.index("</script>", i)].replace("<\\/", "</"))
+
+
+def constellations() -> pd.DataFrame:
+    """The constellations on the density page that have day counts (no combined groups, no pending vendors), minus LEFT_OUT."""
+    rows = []
+    for t in page_data()["tabs"]:
+        if t.get("pending") or t.get("hidden") or t["vendor"] in LEFT_OUT:
+            continue
+        for g in t["groups"]:
+            if g.get("parts") or not g.get("has_days"):
+                continue
+            rows.append(dict(key=g["key"], name=LABELS.get(g["key"], g["constellation"]), owner=t["vendor"],
+                             sector="Civil" if t["vendor"] in CIVIL_OWNERS else "Commercial"))
+    return pd.DataFrame(rows)
 
 
 def window(end: str | None) -> list:
@@ -86,7 +105,8 @@ def monthly_days(key: str, months: list) -> np.ndarray:
     for m in months:
         y, mm = m.split("-")
         if y not in years:
-            years[y] = json.loads((DATA_REPO / "archive_density" / key / f"{y}.json").read_text())
+            f = DATA_REPO / "archive_density" / key / f"{y}.json"
+            years[y] = json.loads(f.read_text()) if f.exists() else {"days": []}
         d = years[y]
         out.append(grid(d["days"][int(mm) - 1] if len(d["days"]) >= int(mm) else [], d.get("delta", False)))
     return np.array(out)
@@ -105,23 +125,34 @@ def lorenz_top(x):
     return np.linspace(0, 1, len(y)), y
 
 
-def statistics(months: list):
-    have = [k for k in CONSTELLATIONS if (DATA_REPO / "archive_density" / k).exists()]
-    monthly = {k: monthly_days(k, months) for k in have}
+def land_mask(landsat_monthly: np.ndarray) -> np.ndarray:
+    """Land cells: between 60S and 75N, imaged by Landsat 8/9 in at least 6 of the 12 months."""
     lat = 90 - (np.arange(NC) // NCOL + 0.5) * 0.5
-    land = ((monthly["landsat-landsat-8-and-9"] > 0).sum(0) >= 6) & (lat > -60) & (lat < 75)
+    return ((landsat_monthly > 0).sum(0) >= 6) & (lat > -60) & (lat < 75)
+
+
+def statistics(months: list, land: np.ndarray | None = None):
+    """Per-constellation statistics over `months`. Returns the table, each constellation's days per land cell (in cell
+    order) and the land mask; pass `land` to use a fixed mask (e.g. the same cells for every year)."""
+    C = constellations()
+    C = C[[(DATA_REPO / "archive_density" / k).exists() for k in C.key]]
+    monthly = {k: monthly_days(k, months) for k in C.key}
+    if land is None:
+        land = land_mask(monthly[LANDSAT])
     rows, days = [], {}
-    for k in have:
-        d = monthly[k].sum(0)[land]
+    for c in C.itertuples():
+        m = monthly[c.key]
+        d = m.sum(0)[land]
         if d.sum() == 0:
             continue
-        days[k] = d
+        days[c.name] = d
         cx, cy = lorenz_top(d)
-        rows.append(dict(key=k, name=CONSTELLATIONS[k], sector="Civil" if k in CIVIL else "Commercial",
+        active = np.flatnonzero(m.sum(1) > 0)
+        rows.append(dict(key=c.key, name=c.name, owner=c.owner, sector=c.sector, first_month=months[active[0]],
                          gini_all=gini(d), gini_imaged=gini(d[d > 0]), reach_pct=100 * np.mean(d > 0),
                          median_days_imaged=float(np.median(d[d > 0])), mean_days=float(d.mean()),
                          top10_share=float(np.interp(0.10, cx, cy))))
-    return pd.DataFrame(rows).sort_values("gini_all").reset_index(drop=True), days, int(land.sum())
+    return pd.DataFrame(rows).sort_values("gini_all").reset_index(drop=True), days, land
 
 
 def fig_gini(S: pd.DataFrame, path: Path) -> None:
@@ -129,7 +160,7 @@ def fig_gini(S: pd.DataFrame, path: Path) -> None:
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(7.2, 4.1), sharey=True,
                                  gridspec_kw=dict(width_ratios=[1.6, 1], wspace=0.08))
     for i, r in P.iterrows():
-        c, mk = (CIV, "o") if r.sector == "Civil" else (COM, "s")
+        c, mk = (CIV if r.sector == "Civil" else COM), MARKER[r.sector]
         a1.plot([r.gini_imaged, r.gini_all], [i, i], color="#BBBBBB", lw=1, zorder=1)
         a1.scatter(r.gini_all, i, s=34, marker=mk, color=c, zorder=3)
         a1.scatter(r.gini_imaged, i, s=34, marker=mk, facecolor="white", edgecolor=c, lw=1.2, zorder=4)
@@ -145,8 +176,8 @@ def fig_gini(S: pd.DataFrame, path: Path) -> None:
     a1.set_ylim(-0.7, len(P) - 0.3)
     a1.set_title("Civil imaging days are spread most evenly")
     a2.set_title("Civil missions reach nearly all land")
-    h = [Line2D([], [], marker="o", ls="", color=CIV, label="Civil"),
-         Line2D([], [], marker="s", ls="", color=COM, label="Commercial"),
+    h = [Line2D([], [], marker=MARKER["Civil"], ls="", color=CIV, label="Civil"),
+         Line2D([], [], marker=MARKER["Commercial"], ls="", color=COM, label="Commercial"),
          Line2D([], [], marker="o", ls="", color="#444444", label="Gini over all land cells"),
          Line2D([], [], marker="o", ls="", markerfacecolor="white", markeredgecolor="#444444",
                 label="Gini over imaged cells only")]
@@ -161,14 +192,14 @@ def fig_lorenz(S: pd.DataFrame, days: dict, path: Path) -> None:
     order = list(S[S.sector == "Civil"].itertuples()) + list(S[S.sector == "Commercial"].itertuples())
     slots = [(r, 0) for r in range(2)] + [(r, c) for r in range(3) for c in range(2, 7)]
     occupied = set(slots[:len(order)])
-    lx, ly = lorenz_top(days["landsat-landsat-8-and-9"])
+    lx, ly = lorenz_top(days[LABELS[LANDSAT]])
     fig = plt.figure(figsize=(7.2, 4.7))
     gs = GridSpec(3, 7, figure=fig, width_ratios=[1, 0.3, 1, 1, 1, 1, 1], wspace=0.22, hspace=0.42)
     axes = {}
     for (rr, cc), r in zip(slots, order):
         ax = axes[(rr, cc)] = fig.add_subplot(gs[rr, cc])
         col = CIV if r.sector == "Civil" else COM
-        cx, cy = lorenz_top(days[r.key])
+        cx, cy = lorenz_top(days[r.name])
         ax.plot([0, 1], [0, 1], color="#999999", lw=0.7, ls=(0, (3, 2)))
         if r.sector == "Commercial":
             ax.plot(lx, ly, color="#9E9E9E", lw=0.9)
@@ -189,20 +220,85 @@ def fig_lorenz(S: pd.DataFrame, days: dict, path: Path) -> None:
     plt.close(fig)
 
 
+def fig_lorenz_explainer(path: Path) -> None:
+    """How to read the Lorenz curves: two made-up constellations over 1,000 land cells, with numbered notes beside the plot."""
+    import textwrap
+    n = 1000
+    i = np.arange(n)
+    mapper = 120 - 90 * (i / n) ** 0.7                        # a systematic mapper: every cell, some more than others
+    reach = 0.4
+    m = int(reach * n)
+    tasked = np.where(i < m, 1 + 60 * (1 - i / m) ** 2, 0.0)   # a tasked imager: 40% of cells, a few of them very often
+    mx, my = lorenz_top(mapper)
+    tx, ty = lorenz_top(tasked)
+    g_map, g_task = gini(mapper), gini(tasked)
+    t10_map, t10_task = np.interp(0.10, mx, my), np.interp(0.10, tx, ty)
+    ink, note = "#222222", "#555555"
+
+    fig = plt.figure(figsize=(7.2, 4.0))
+    gs = GridSpec(1, 2, figure=fig, width_ratios=[1, 1.05], wspace=0.16)
+    ax, tx_ax = fig.add_subplot(gs[0]), fig.add_subplot(gs[1])
+    ax.plot([0, 1], [0, 1], color="#999999", lw=0.9, ls=(0, (3, 2)), label="Perfectly even, Gini 0")
+    ax.fill_between(tx, tx, ty, color=COM, alpha=0.16, lw=0)
+    ax.plot(mx, my, color=CIV, lw=2, label=f"Systematic mapper, Gini {g_map:.2f}")
+    ax.plot(tx, ty, color=COM, lw=2, label=f"Tasked imager, Gini {g_task:.2f}")
+    ax.axvline(0.10, color="#999999", lw=0.7, ls=":")
+    for x, y, c in ((0.10, t10_map, CIV), (0.10, t10_task, COM), (reach, 1, COM)):
+        ax.plot(x, y, "o", ms=5, color=c, mec="white", mew=0.8, zorder=5)
+    ax.set_xlim(0, 1); ax.set_ylim(0, 1.02); ax.set_aspect("equal", adjustable="box")
+    ticks = [0, 0.1, 0.25, 0.5, 0.75, 1]
+    ax.set_xticks(ticks, [f"{t:.0%}" for t in ticks]); ax.set_yticks(ticks, [f"{t:.0%}" for t in ticks])
+    ax.set_xlabel("Share of land cells, ranked from most to least imaged")
+    ax.set_ylabel("Share of all imaging days")
+    ax.set_title("How to read a Lorenz curve")
+    ax.legend(loc="lower right", fontsize=7, handlelength=1.8, borderaxespad=0.3)
+
+    badge = dict(boxstyle="circle,pad=0.25", fc=ink, ec="none")
+    spots = {1: (0.72, 0.64), 2: (0.15, 0.36), 3: (0.47, 0.93), 4: (0.27, 0.72)}
+    for k, (x, y) in spots.items():
+        ax.text(x, y, str(k), ha="center", va="center", fontsize=7, color="white", fontweight="bold", bbox=badge, zorder=6)
+
+    notes = [
+        "Each curve ranks the land cells from most to least imaged (left to right) and adds up their imaging days. "
+        "A curve on the diagonal means every cell was imaged equally often.",
+        f"Read up from 10%: the busiest tenth of land cells holds {t10_task:.0%} of the tasked imager's days, "
+        f"but only {t10_map:.0%} of the mapper's (top10_share in the table).",
+        f"Where a curve reaches 100% and goes flat, the cells to its right were never imaged: "
+        f"the tasked imager reached {reach:.0%} of land cells (reach).",
+        "The shaded gap between a curve and the diagonal is half its Gini: the more a curve bows up and to the left, "
+        "the more its imaging is concentrated on a few places.",
+    ]
+    tx_ax.axis("off")
+    tx_ax.text(0, 1.0, "Two made-up constellations, 1,000 land cells. In the real panels each curve is\n"
+               "one constellation over 12 months; the grey line there is Landsat 8/9, for reference.",
+               fontsize=7.5, color=note, style="italic", va="top", linespacing=1.3)
+    y = 0.85
+    for k, t in enumerate(notes, 1):
+        tx_ax.text(0.02, y, str(k), ha="center", va="top", fontsize=7, color="white", fontweight="bold", bbox=badge)
+        lines = textwrap.fill(t, 52)
+        tx_ax.text(0.08, y + 0.012, lines, fontsize=8, color=ink, va="top", linespacing=1.3)
+        y -= 0.047 * (lines.count("\n") + 1) + 0.05
+    fig.savefig(path)
+    plt.close(fig)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--end", help="last month of the 12-month window, YYYY-MM (default: latest complete month)")
     ap.add_argument("--out", default=str(REPO / "docs" / "notes" / "archive_concentration"), help="output folder")
     a = ap.parse_args()
+    plt.switch_backend("Agg")   # files only; importing the module (e.g. in a notebook) keeps the inline backend
     months = window(a.end)
     tag = f"{months[0].replace('-', '')}_{months[-1].replace('-', '')}"
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    S, days, n_land = statistics(months)
+    S, days, land = statistics(months)
+    n_land = int(land.sum())
     S.to_csv(out / f"archive_gini_by_constellation_{tag}.csv", index=False)
     plt.rcParams.update(STYLE)
     fig_gini(S, out / f"fig_gini_land_cells_{tag}.png")
     fig_lorenz(S, days, out / f"fig_lorenz_civil_commercial_{tag}.png")
-    print(f"{months[0]} to {months[-1]}, {n_land:,} land cells; wrote 3 files to {out}")
+    fig_lorenz_explainer(out / "fig_lorenz_how_to_read.png")
+    print(f"{months[0]} to {months[-1]}, {n_land:,} land cells; wrote 4 files to {out}")
     print(S[["name", "gini_all", "gini_imaged", "reach_pct"]].round(2).to_string(index=False))
 
 
