@@ -20,20 +20,25 @@ Routing is set per provider in stac_providers.yaml (`download:`):
              temporary AWS keys from CSDA's /s3credentials (renewed hourly).
 Providers without `download:` (e.g. the Satellogic vendor API) are skipped.
 
-Credentials: INI section [EarthData] (username, password) in the multistac
-credentials file ($STAC_CREDENTIALS), or typed in for cumulus_login(). Tokens
+Credentials: INI section [EarthData] in the multistac credentials file
+($STAC_CREDENTIALS): `token` (an Earthdata user token) for `earthdata`;
+username and password for `csda_api`, whose login takes no token. Typed in
+for cumulus_login(). Tokens
 and cookies stay in memory; nothing secret is printed or written.
 """
 
 from __future__ import annotations
 
+import base64
 import getpass
 import html
 import html.parser
+import json
 import os
 import re
 import threading
 import time
+import warnings
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Union
@@ -46,6 +51,7 @@ import multistac
 import stac_auth
 
 EDL_TOKEN_URL = "https://urs.earthdata.nasa.gov/api/users/find_or_create_token"
+TOKEN_WARN_DAYS = 7
 CSDA_URL = "https://csdap.earthdata.nasa.gov"
 CUMULUS_S3_CREDENTIALS = "https://data.csdap.earthdata.nasa.gov/s3credentials"
 _sessions: Dict[str, requests.Session] = {}
@@ -64,16 +70,43 @@ def _credentials(section: str):
         raise DownloadAuthError(f"[{section}] needs 'username' and 'password' keys")
 
 
+def token_days_left(token: str) -> Optional[float]:
+    """Days until an Earthdata user token (a JWT) expires, from its `exp` claim; None if it can't be read."""
+    try:
+        part = token.split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+        return (claims["exp"] - time.time()) / 86400
+    except (IndexError, KeyError, ValueError, TypeError):
+        return None
+
+
 def earthdata_session(section: str = "EarthData") -> requests.Session:
-    """Session carrying an Earthdata Login user token (Bearer)."""
+    """Session carrying an Earthdata Login user token (Bearer).
+
+    The token is the INI key `token` of `section` (made at urs.earthdata.nasa.gov > Generate Token; 60 days).
+    Without one, a token is fetched with the section's username and password. A token with fewer than
+    TOKEN_WARN_DAYS left gives a warning; an expired one an error.
+    """
     with _lock:
         if "earthdata" not in _sessions:
-            user, password = _credentials(section)
-            r = requests.post(EDL_TOKEN_URL, auth=(user, password), timeout=60)
-            if r.status_code != 200 or "access_token" not in r.text:
-                raise DownloadAuthError(f"Earthdata token request failed: HTTP {r.status_code}")
+            creds = stac_auth._read_section(section)
+            token = (creds.get("token") or "").strip().strip("'\"")
+            if token:
+                days = token_days_left(token)
+                if days is not None and days <= 0:
+                    raise DownloadAuthError(f"The Earthdata token in [{section}] has expired: make a new one at "
+                                            "https://urs.earthdata.nasa.gov (Generate Token) and replace `token`")
+                if days is not None and days < TOKEN_WARN_DAYS:
+                    warnings.warn(f"The Earthdata token in [{section}] expires in {days:.0f} days: make a new one at "
+                                  "https://urs.earthdata.nasa.gov (Generate Token)", stacklevel=2)
+            else:
+                user, password = _credentials(section)
+                r = requests.post(EDL_TOKEN_URL, auth=(user, password), timeout=60)
+                if r.status_code != 200 or "access_token" not in r.text:
+                    raise DownloadAuthError(f"Earthdata token request failed: HTTP {r.status_code}")
+                token = r.json()["access_token"]
             s = requests.Session()
-            s.headers["Authorization"] = f"Bearer {r.json()['access_token']}"
+            s.headers["Authorization"] = f"Bearer {token}"
             _sessions["earthdata"] = s
         return _sessions["earthdata"]
 
