@@ -4,7 +4,8 @@
 #   0 8 * * 0 /home/pmontesa/code/csda_summaries/lib/archive_density_weekly.sh      # Sundays 8 am, after the 3 am first look
 #
 # 1. Fetch:   every constellation in archive_density.VENDORS searches its last 3 months again (new and late acquisitions),
-#             all side by side. SuperDove then recounts its days; Landsat, Sentinel-2 and SuperDove their satellites.
+#             all side by side. SuperDove (and Dove-R / Dove-Classic, until counted) then recount their days; Landsat,
+#             Sentinel-2 and SuperDove their satellites.
 #             A month whose search fails keeps its previous counts; a vendor that fails keeps all of them.
 # 2. Build:   the page, and its data files in the data repository (lib/data_repo.py).
 # 3. Publish: push the data repository, then commit and push the page alone ("Archive density: weekly refresh <date>").
@@ -31,6 +32,7 @@ say "start on $(hostname)"
 for v in $("$PYTHON" -c 'import archive_density as a; print(*a.VENDORS)' 2>/dev/null); do
     case $v in
         superdove)         (step fetch $v && step days $v && step satellites $v) & ;;
+        dover|doveclassic) (step fetch $v && step days $v) & ;;   # retired in 2022: return at once once counted
         landsat|sentinel2) (step fetch $v && step satellites $v) & ;;
         *)                 step fetch $v & ;;
     esac

@@ -424,7 +424,7 @@ function renderLegend(t) {
       el('span', {class: 'lticks'}, ticks)),
     el('span', {class: 'lnote', text: state.scale === 'shared'
       ? (t.days ? 'One scale for every constellation: days in the month with at least one acquisition.'
-        : 'One scale for every constellation (logarithmic). Units differ: SuperDove counts single scenes, about 10–20 to a pass, so it reads denser.')
+        : 'One scale for every constellation (logarithmic). Units differ: PlanetScope (SuperDove, Dove-R, Dove-Classic) counts single scenes, about 10–20 to a pass, so it reads denser.')
       : 'The scale stays fixed for this constellation, so months compare directly.'}));
 }
 // Months not fetched yet: from where the catalog is meant to start to where reading has reached (none once complete).

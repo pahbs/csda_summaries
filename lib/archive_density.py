@@ -67,7 +67,22 @@ VENDORS = {
     "tanager": dict(provider="planet", collections=["TanagerScene"], vendor="Planet", constellation="Tanager", unit="strip",
                     guide="One Tanager strip counts once (pl:strip_id): a pass is delivered as a run of consecutive scenes, about four "
                           "to a strip, from Planet's own catalog."),
+    "skysat": dict(provider="planet", collections=["SkySatCollect"], vendor="Planet", constellation="SkySat", unit="strip",
+                   start="2014-07",
+                   guide="One SkySat strip counts once (pl:strip_id): a pass is delivered as a run of collects (SkySatCollect, the "
+                         "orthorectified product made from one collection), from Planet's own catalog, since July 2014."),
+    # Earlier PlanetScope generations: counted like SuperDove (Planet's statistics, millions of scenes a month), each from the
+    # first month of its archive; both retired in 2022, so once counted they are not asked about again (end).
+    "dover": dict(provider="planet", collections=["PSScene"], vendor="Planet", constellation="Dove-R", unit="scene", stats=True,
+                  instrument="PS2.SD", start="2019-03", end="2022-04",
+                  guide="PlanetScope Dove-R scenes (instrument PS2.SD), counted by Planet's catalog statistics: about 2 million a "
+                        "month, from March 2019 to April 2022. A scene counts in every cell it touches."),
+    "doveclassic": dict(provider="planet", collections=["PSScene"], vendor="Planet", constellation="Dove-Classic", unit="scene",
+                        stats=True, instrument="PS2", start="2015-08", end="2022-05",
+                        guide="PlanetScope Dove-Classic scenes (instrument PS2), counted by Planet's catalog statistics: up to about "
+                              "18 million a month, from August 2015 to May 2022. A scene counts in every cell it touches."),
     "superdove": dict(provider="planet", collections=["PSScene"], vendor="Planet", constellation="SuperDove", unit="scene", stats=True,
+                      instrument="PSB.SD",
                       guide="PlanetScope SuperDove scenes (instrument PSB.SD), counted by Planet's catalog statistics rather than "
                             "fetched one by one: about 7 million a month. A scene counts in every cell it touches, not only the cell "
                             "at its center, so busy cells read a little higher than on the other tabs."),
@@ -236,6 +251,16 @@ def _planet_stats(session, filters: list, start: str, end: str, item_type: str =
     raise RuntimeError("Planet stats kept failing")
 
 
+def _planet_filter(vendor: str) -> list:
+    """A counted PlanetScope store's instrument (SuperDove PSB.SD, Dove-R PS2.SD, Dove-Classic PS2), as a stats filter."""
+    return [{"type": "StringInFilter", "field_name": "instrument", "config": [VENDORS[vendor]["instrument"]]}]
+
+
+def _counted_already(vendor: str, done_path: Path) -> bool:
+    """A retired constellation (an `end` month) whose cells are all counted: nothing new to ask Planet about."""
+    return bool(VENDORS[vendor].get("end")) and done_path.exists() and bool(json.loads(done_path.read_text()).get("complete"))
+
+
 def land_cells(cell: float = CELL_DEG) -> List[int]:
     """Cells touching land (and a little around it), numbered as on the page: row * columns + column."""
     import geopandas as gpd
@@ -262,7 +287,8 @@ def _save_text(path: Path, text: str) -> None:
 
 
 def fetch_stats(vendor: str = "superdove", refresh: int = REFRESH_MONTHS, workers: int = 3, cell: float = CELL_DEG) -> None:
-    """SuperDove: monthly counts per land cell from Planet's stats, about 9,000 small requests for the whole archive.
+    """SuperDove, Dove-R, Dove-Classic: monthly counts per land cell from Planet's stats, one request per land cell (about 96,000
+    at 0.5 degrees) for the whole archive.
     Saved as STORE/<vendor>/cells.pkl (cell, month, n) and totals.json; later runs ask only for the last `refresh` months."""
     from concurrent.futures import ThreadPoolExecutor, as_completed
     folder = STORE / vendor
@@ -270,11 +296,14 @@ def fetch_stats(vendor: str = "superdove", refresh: int = REFRESH_MONTHS, worker
     path, done_path = folder / "cells.pkl", folder / "cells_done.json"
     every = months(VENDORS[vendor].get("start", START))
     old = pd.read_pickle(path) if path.exists() else pd.DataFrame(columns=["cell", "month", "n"])
+    if _counted_already(vendor, done_path) and (folder / "totals.json").exists():
+        print(f"{vendor}: retired in {VENDORS[vendor]['end']} and counted; nothing to refresh", flush=True)
+        return
     complete = done_path.exists() and json.loads(done_path.read_text()).get("complete")
     start = every[-refresh] if complete else every[0]
     end = f"{pd.Timestamp.today():%Y-%m-%d}"
     done = set() if complete else set(json.loads(done_path.read_text()).get("cells", [])) if done_path.exists() else set()
-    instrument = [{"type": "StringInFilter", "field_name": "instrument", "config": ["PSB.SD"]}]
+    instrument = _planet_filter(vendor)
     session = _planet_session()
     columns = int(360 / cell)
 
@@ -313,6 +342,9 @@ def fetch_stats_days(vendor: str = "superdove", workers: int = 3, cell: float = 
     from concurrent.futures import ThreadPoolExecutor, as_completed
     folder = STORE / vendor
     path, done_path = folder / "cells_days.pkl", folder / "cells_days_done.json"
+    if _counted_already(vendor, done_path):
+        print(f"{vendor} days: retired in {VENDORS[vendor]['end']} and counted; nothing to refresh", flush=True)
+        return
     start, end = VENDORS[vendor].get("start", START), f"{pd.Timestamp.today():%Y-%m-%d}"
     old = pd.read_pickle(path) if path.exists() else pd.DataFrame(columns=["cell", "month", "d"])
     status = json.loads(done_path.read_text()) if done_path.exists() else {}
@@ -320,7 +352,7 @@ def fetch_stats_days(vendor: str = "superdove", workers: int = 3, cell: float = 
     if status.get("complete") or status.get("refresh_from"):   # all counted: the recent months again, at every cell
         start = status.get("refresh_from") or months(start)[-refresh]   # a month (YYYY-MM), as _planet_stats expects
         done = set(status.get("cells", [])) if status.get("refresh_from") else set()   # a stopped refresh resumes
-    instrument = [{"type": "StringInFilter", "field_name": "instrument", "config": ["PSB.SD"]}]
+    instrument = _planet_filter(vendor)
     session, columns = _planet_session(), int(360 / cell)
 
     def one(c):
@@ -391,7 +423,7 @@ def fetch_satellites(vendor: str, workers: int = 4) -> None:
             seen = pd.read_pickle(FIRST_LOOK_PLANET)
             seen = seen[seen.collection.eq("PSScene")] if "collection" in seen else seen.iloc[0:0]   # Tanager and Pelican IDs are not SuperDoves
             ids |= {s[3:] for s in seen.get("sensor", pd.Series(dtype=str)).astype(str) if s.startswith("PS-")}
-        instrument = [{"type": "StringInFilter", "field_name": "instrument", "config": ["PSB.SD"]}]
+        instrument = _planet_filter(vendor)
         session = _planet_session()
         one = lambda sat: (sat, _planet_stats(session, instrument + [{"type": "StringInFilter", "field_name": "satellite_id",
                                                                         "config": [sat]}], every[0], end))
@@ -415,7 +447,8 @@ def fetch_satellites(vendor: str, workers: int = 4) -> None:
 # (label, store, catalog collections or None for all)
 TABS = [("hydrosat", [("VanZyl", "hydrosat", None)]),
         ("kuva", [("Hyperfield", "kuva", None)]),
-        ("planet", [("SuperDove", "superdove", None), ("Pelican", "pelican", None), ("Tanager", "tanager", None)]),
+        ("planet", [("SuperDove", "superdove", None), ("Pelican", "pelican", None), ("Tanager", "tanager", None),
+                    ("SkySat", "skysat", None), ("Dove-R", "dover", None), ("Dove-Classic", "doveclassic", None)]),
         ("satellogic", [("Aleph-1", "satellogic", None)]),
         ("vantor", [("Legion", "vantor", None), ("WorldView-2", "worldview", {"wv02"}), ("WorldView-3", "worldview", {"wv03-vnir"}),
                     ("GeoEye-1", "geoeye", None), ("QuickBird", "quickbird", None), ("IKONOS", "ikonos", None)]),
@@ -765,7 +798,7 @@ if __name__ == "__main__":
         if "--push" in sys.argv:
             _publish("commercial data " + ("withheld" if sys.argv[2] == "hide" else "shown again"))
         sys.exit(0)
-    if sys.argv[1] == "days":   # days superdove: days with a scene per cell, from Planet's stats by day
+    if sys.argv[1] == "days":   # days superdove|dover|doveclassic: days with a scene per cell, from Planet's stats by day
         fetch_stats_days(sys.argv[2])
     elif sys.argv[1] == "satellites":   # satellites superdove|landsat|sentinel2: which satellites collected each month
         fetch_satellites(sys.argv[2])
