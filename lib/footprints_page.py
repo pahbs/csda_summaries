@@ -25,6 +25,7 @@ TEMPLATE = Path(__file__).with_name("footprints_map_template.html")
 VENDOR_NAME = {"Maxar": "Vantor"}                       # shown as the company is called now
 CONSTELLATION_NAME = {"Pleiades": "Pléiades", "Pleiades Neo": "Pléiades Neo"}
 RAMP_STEPS = [4, 6, 2, 5, 3]                            # palette steps for a company's 1st, 2nd, ... constellation
+DARK_STEP = {"Pixxel": 6}                               # on dark basemaps; Pixxel's step 4 is the same light blue as Vantor's
 SIMPLIFY_DEG = 0.0002                                   # about 20 m: far below any footprint's size
 SITE_SIMPLIFY_DEG = 0.0005
 
@@ -56,11 +57,13 @@ def _groups(acq: pd.DataFrame) -> pd.DataFrame:
     g = acq.groupby(["affiliation", "constellation"]).size().rename("n").reset_index()
     g["vendor"] = g.affiliation.map(lambda a: VENDOR_NAME.get(a, a))
     g = g.sort_values(["vendor", "constellation"]).reset_index(drop=True)
-    colors = []
+    colors, colors_dark = [], []
     for vendor, rows in g.groupby("vendor", sort=False):
-        ramp = vendor_palette(vendor)["light"]
-        colors += [ramp[RAMP_STEPS[k % len(RAMP_STEPS)]] if len(rows) > 1 else vendor_palette(vendor)["color"] for k in range(len(rows))]
-    g["color"] = colors
+        pal = vendor_palette(vendor)   # "dark": the same steps, lighter, for dark basemaps
+        steps = [RAMP_STEPS[k % len(RAMP_STEPS)] for k in range(len(rows))]
+        colors += [pal["light"][s] for s in steps] if len(rows) > 1 else [pal["color"]]
+        colors_dark += [pal["dark"][s] for s in steps] if len(rows) > 1 else [pal["dark"][DARK_STEP.get(vendor, 4)]]
+    g["color"], g["color_dark"] = colors, colors_dark
     return g
 
 
@@ -131,7 +134,8 @@ def write(acq, sites, out_html, whats_new: Optional[pd.DataFrame] = None, whats_
                               geom=_round_coords(shapely.simplify(geom, SITE_SIMPLIFY_DEG, preserve_topology=True))))
     updated = updated or f"{pd.Timestamp.today():%Y-%m-%d}"
     data = dict(updated=f"{pd.Timestamp(updated):%-d %b %Y}",
-                groups=[dict(vendor=r.vendor, constellation=CONSTELLATION_NAME.get(r.constellation, r.constellation), color=r.color, n=int(r.n))
+                groups=[dict(vendor=r.vendor, constellation=CONSTELLATION_NAME.get(r.constellation, r.constellation), color=r.color,
+                             color_dark=r.color_dark, n=int(r.n))
                         for r in groups.itertuples()],
                 footprints=feats, sites=site_rows, new_count=int(sum(f["new"] for f in feats)))
     page = (TEMPLATE.read_text(encoding="utf-8")

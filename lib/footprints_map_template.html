@@ -178,7 +178,13 @@ body.fullwin #map { height: 100vh; border-radius: 0; }
 
   // ── map ──────────────────────────────────────────────────────────────────────
   const map = L.map('map', {preferCanvas: false, worldCopyJump: true, zoomSnap: 0.5});
+  // place names above the footprints, in a pane that lets the pointer through to the map
+  map.createPane('labels'); map.getPane('labels').style.zIndex = 450; map.getPane('labels').style.pointerEvents = 'none';
+  const esri = (svc, o) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${svc}/MapServer/tile/{z}/{y}/{x}`,
+    Object.assign({maxNativeZoom: 16, maxZoom: 19}, o));
   const bases = {
+    'Dark gray (Esri)': L.layerGroup([esri('Canvas/World_Dark_Gray_Base', {attribution: 'Tiles &copy; Esri, HERE, Garmin, &copy; OpenStreetMap'}),
+                                      esri('Canvas/World_Dark_Gray_Reference', {pane: 'labels'})]),
     'Streets (OpenStreetMap)': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
       {maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}),
     'Imagery (Esri)': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -186,7 +192,9 @@ body.fullwin #map { height: 100vh; border-radius: 0; }
     'Light (CARTO)': L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
       {maxZoom: 19, subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO'}),
   };
-  bases['Streets (OpenStreetMap)'].addTo(map);
+  const DARK_BASES = new Set(['Dark gray (Esri)', 'Imagery (Esri)']);   // light outlines and lighter colors on these
+  let darkBase = true;
+  bases['Dark gray (Esri)'].addTo(map);
   L.control.layers(bases, null, {position: 'topright'}).addTo(map);
   L.control.scale({imperial: false}).addTo(map);
 
@@ -206,18 +214,19 @@ body.fullwin #map { height: 100vh; border-radius: 0; }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('fullwin')) toggleFull(false); });
 
   // sites: AOI outlines and 25 km rings, dashed and unfilled so the map stays readable
-  const siteStyle = {color: '#0b0b0b', weight: 1.6, opacity: .9, dashArray: '5 4', fill: false, interactive: false};
-  const ringStyle = {color: '#52514e', weight: 1, opacity: .7, dashArray: '2 5', fill: false, interactive: false};
+  const siteStyle = () => ({color: darkBase ? '#f0efec' : '#0b0b0b', weight: 1.6, opacity: .9, dashArray: '5 4', fill: false, interactive: false});
+  const ringStyle = () => ({color: darkBase ? '#c3c2b7' : '#52514e', weight: 1, opacity: .7, dashArray: '2 5', fill: false, interactive: false});
   const sitesLayer = L.layerGroup(), ringsLayer = L.layerGroup();
   D.sites.forEach(s => {
-    if (s.geom) L.geoJSON(s.geom, {style: siteStyle, interactive: false}).addTo(sitesLayer);
-    L.circle([s.lat, s.lon], Object.assign({radius: s.ring_m}, ringStyle)).addTo(ringsLayer);
+    if (s.geom) L.geoJSON(s.geom, {style: siteStyle(), interactive: false}).addTo(sitesLayer);
+    L.circle([s.lat, s.lon], Object.assign({radius: s.ring_m}, ringStyle())).addTo(ringsLayer);
   });
   sitesLayer.addTo(map); ringsLayer.addTo(map);
 
   // footprints: outlines only; filled lightly only while picked out
   const G = D.groups, F = D.footprints;
-  const base = g => ({color: G[g].color, weight: 1.4, opacity: .9, fill: true, fillColor: G[g].color, fillOpacity: 0, interactive: false});
+  const col = g => darkBase ? G[g].color_dark : G[g].color;
+  const base = g => ({color: col(g), weight: 1.4, opacity: .9, fill: true, fillColor: col(g), fillOpacity: 0, interactive: false});
   const groupOn = G.map(() => true);
   let newOnly = false;
   const layer = F.map(f => {
@@ -262,7 +271,8 @@ body.fullwin #map { height: 100vh; border-radius: 0; }
   // the list of what is under a click
   const here = L.DomUtil.create('div', 'here', map.getContainer()); here.hidden = true;
   L.DomEvent.disableClickPropagation(here); L.DomEvent.disableScrollPropagation(here);
-  const mark = L.circleMarker([0, 0], {radius: 5, color: '#0b0b0b', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false});
+  const mark = L.circleMarker([0, 0], {radius: 5, color: darkBase ? '#f0efec' : '#0b0b0b', weight: 2, fillColor: darkBase ? '#1a1a19' : '#fff',
+                                       fillOpacity: 1, interactive: false});
   function sitesAt(ll) {
     return D.sites.filter(s => s.geom && contains(s.geom, ll.lng, ll.lat)).map(s => s.name);
   }
@@ -276,7 +286,7 @@ body.fullwin #map { height: 100vh; border-radius: 0; }
       `${ids.length ? ' · newest first; point at a row to pick out its footprint, click it to zoom' : ''}</p>` +
       `<button type="button" class="closebtn" title="Close (Esc)" aria-label="Close">×</button></header><div class="list">` +
       (ids.length ? ids.map(i => { const f = F[i], g = G[f.g];
-        return `<div class="row" data-i="${i}"><i class="sw" style="background:${g.color}"></i>` +
+        return `<div class="row" data-i="${i}"><i class="sw" style="background:${col(f.g)}"></i>` +
           `<span class="t">${esc(g.constellation)} <span style="color:var(--ink-3);font-weight:400">${esc(f.sensor)}</span>${f.new ? ' <span class="newtag">NEW</span>' : ''}</span>` +
           `<span class="when">${esc(f.date)}</span>` +
           `<span class="d">${esc([f.site, f.type, f.level, f.rad, f.cloud != null ? `cloud ${f.cloud}%` : '', f.view != null ? `view ${f.view}°` : '', f.gsd ? `${f.gsd} m` : ''].filter(Boolean).join(' · '))}` +
@@ -300,7 +310,7 @@ body.fullwin #map { height: 100vh; border-radius: 0; }
     let html = `<h3>Footprints <button type="button" id="pToggle">hide</button></h3><div class="body">`, vendor = null;
     G.forEach((g, k) => {
       if (g.vendor !== vendor) { vendor = g.vendor; html += `<div class="vendor">${esc(vendor)}</div>`; }
-      html += `<label><input type="checkbox" data-g="${k}" checked><i class="sw" style="border-color:${g.color}"></i>${esc(g.constellation)}<span class="n">${g.n}</span></label>`;
+      html += `<label><input type="checkbox" data-g="${k}" checked><i class="sw" data-g="${k}" style="border-color:${col(k)}"></i>${esc(g.constellation)}<span class="n">${g.n}</span></label>`;
     });
     html += `<div class="sep"></div>` +
       (D.new_count ? `<label><input type="checkbox" id="pNew"><span>Only what is new <span class="newtag">${D.new_count}</span></span></label>` : '') +
@@ -315,6 +325,16 @@ body.fullwin #map { height: 100vh; border-radius: 0; }
     d.querySelector('#pToggle').addEventListener('click', e => { const c = d.classList.toggle('collapsed'); e.target.textContent = c ? 'show' : 'hide'; });
     return d; }});
   new Panel().addTo(map);
+
+  // the basemap decides the outline colors: light on dark gray and imagery, dark on streets and light
+  map.on('baselayerchange', e => {
+    darkBase = DARK_BASES.has(e.name);
+    layer.forEach((l, i) => l.setStyle(base(F[i].g)));
+    sitesLayer.eachLayer(l => l.setStyle(siteStyle())); ringsLayer.eachLayer(l => l.setStyle(ringStyle()));
+    mark.setStyle({color: darkBase ? '#f0efec' : '#0b0b0b', fillColor: darkBase ? '#1a1a19' : '#fff'});
+    document.querySelectorAll('.panel .sw[data-g]').forEach(s => { s.style.borderColor = col(+s.dataset.g); });
+    if (lit.length) light(lit.length === F.length ? [] : lit);
+  });
 
   // go to a site (those with footprints first); rows of the what-is-new table do the same
   const byName = new Map(D.sites.map(s => [s.name.toLowerCase(), s]));
