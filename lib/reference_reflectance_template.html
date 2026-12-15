@@ -486,10 +486,11 @@ function drawFinding(v) {
   const s = v.summary, range = state.from && state.to ? ` between ${day(new Date(state.from))} and ${day(new Date(state.to))}` : '';
   const who = state.group || 'CSDA satellites', lvl = state.level === 'S' ? 'surface' : 'top-of-atmosphere';
   const take = $('take');
+  const bandPill = `<span class="pill band" style="background:${BAND_COLOR[state.band] || 'var(--axis)'};color:${BAND_INK[state.band] || '#fff'}">${esc(`${LABEL[state.band]} (${centerText(v, state.band)} nm)`)}</span>`;   // as in the chart titles
   if (!s.matched) {
-    take.textContent = `At ${siteName(state.site)}${range}, no ${state.group || 'satellite'} scene in the ${LABEL[state.band].toLowerCase()} band has a ${net(state.site)} ${lvl} reference record within 15 minutes with these filters.`;
+    take.innerHTML = `At ${esc(siteName(state.site))}${esc(range)}, no ${esc(state.group || 'satellite')} scene in the ${bandPill} band has a ${esc(net(state.site))} ${lvl} reference record within 15 minutes with these filters.`;
   } else {
-    take.innerHTML = `At <b>${esc(siteName(state.site))}</b>${esc(range)}, ${esc(who)} read <b class="big">${dfmt(s.median)}</b> relative to ${esc(net(state.site))}'s ${lvl} reflectance in the ${esc(LABEL[state.band].toLowerCase())} band: the median of ${d3.format(',d')(s.matched)} clear scenes matched to a reference record within 15 minutes, from ${s.sats} satellites. The middle half of scenes spans ${isAbs() ? d3.format('.4f')(s.iqr) + ' in reflectance' : d3.format('.1f')(s.iqr) + ' percentage points'}.`;
+    take.innerHTML = `At <b>${esc(siteName(state.site))}</b>${esc(range)}, ${esc(who)} read <b class="big">${dfmt(s.median)}</b> relative to ${esc(net(state.site))}'s ${lvl} reflectance in the ${bandPill} band: the median of ${d3.format(',d')(s.matched)} clear scenes matched to a reference record within 15 minutes, from ${s.sats} satellites. The middle half of scenes spans ${isAbs() ? d3.format('.4f')(s.iqr) + ' in reflectance' : d3.format('.1f')(s.iqr) + ' percentage points'}.`;
   }
   const site = SITES[state.site] || {}, network = site.network || '';
   const key = state.site === 'ERUS' ? 'caveat-erus' : state.site === 'RVUS' ? 'caveat-rvus' : network === 'AERONET-OC' ? 'caveat-aoc' : network === 'HYPERNETS' ? 'caveat-hyp' : null;
