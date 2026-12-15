@@ -56,6 +56,7 @@ code { font-size: .92em; }
   margin: 18px 0; position: sticky; top: 0; background: var(--surface); z-index: 5; }
 .filters label, .filters .field { font-size: 12.5px; color: var(--ink-2); display: flex; flex-direction: column; gap: 3px; }
 .filters .wide { flex-basis: 100%; }
+.filters.bandbar { position: static; margin-top: 0; }   /* the band picker: below the By band card, not pinned */
 select { font: inherit; font-size: 13px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
 button.action { font: inherit; font-size: 12.5px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); cursor: pointer; }
 .bands { min-height: 26px; color: var(--ink-3); }
@@ -109,6 +110,8 @@ svg .refline { fill: none; stroke: var(--ink); stroke-width: 1.6; }
 .range-head b { color: var(--ink); font-weight: 600; }
 #brush .selection { fill: var(--series); fill-opacity: .14; stroke: var(--series); }
 .scroll { max-height: 560px; overflow: auto; }
+.chart.satcols { display: grid; gap: 0 22px; align-items: start; }   /* By satellite: columns sharing one scale */
+.chart.satcols > .chart { min-height: 0; }
 .chart svg.pin { display: block; position: sticky; z-index: 1; background: var(--surface); }
 .chart svg.pin-top { top: 0; } .chart svg.pin-bot { bottom: 0; } .chart svg.pin-body { display: block; }
 table.list { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -143,6 +146,16 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
   <label>Reflectance<select id="f-level"><option value="S">Surface (atmosphere removed)</option><option value="T">Top of atmosphere</option></select></label>
   <label>Condition<select id="f-clear"><option value="0">Any sky</option><option value="0.9">At least 90% clear</option><option value="0.99">At least 99% clear</option><option value="1">100% clear</option></select></label>
   <label>Difference<select id="f-metric"><option value="pct">Percent of reference</option><option value="abs">Reflectance units</option></select></label>
+</div>
+
+<div class="card" id="card-band">
+  <h2>By band</h2>
+  <div class="subtitle" id="t-band"></div>
+  <p class="note">Median difference in every band at this site, for the constellation chosen. The bar is the middle half of scenes. Gray shading marks ±5% and ±10% (percent view).</p>
+  <div class="chart" id="ch-band"></div>
+</div>
+
+<div class="filters bandbar">
   <div class="field wide"><span id="l-band">Band <span class="l-note">· each band's spectral response for the scenes in view; pick a band below its curves</span></span><div class="bands" id="bands" role="radiogroup" aria-labelledby="l-band"></div></div>
 </div>
 
@@ -170,19 +183,11 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
   <div class="chart" id="ch-drift"></div>
 </div>
 
-<div class="cols">
-  <div class="card">
-    <h2>By satellite</h2>
-    <div class="subtitle" id="t-sat"></div>
-    <p class="note">Median difference for each satellite (dot) with its middle half of scenes (bar); the number is its scene count. Satellites with more scenes come first. Gray shading marks ±5% and ±10% (percent view).</p>
-    <div class="scroll"><div class="chart" id="ch-sat"></div></div>
-  </div>
-  <div class="card">
-    <h2>By band</h2>
-    <div class="subtitle" id="t-band"></div>
-    <p class="note">Median difference in every band at this site, for the constellation chosen. The bar is the middle half of scenes. Gray shading marks ±5% and ±10% (percent view).</p>
-    <div class="chart" id="ch-band"></div>
-  </div>
+<div class="card">
+  <h2>By satellite</h2>
+  <div class="subtitle" id="t-sat"></div>
+  <p class="note">Median difference for each satellite (dot) with its middle half of scenes (bar); the number is its scene count. Satellites with more scenes come first, down each column; the columns share one scale. Gray shading marks ±5% and ±10% (percent view).</p>
+  <div class="scroll"><div class="chart" id="ch-sat"></div></div>
 </div>
 
 <div class="card">
@@ -612,7 +617,7 @@ function drawDrift(v) {
     .on('pointerleave', hideTip);
 }
 
-function rangeChart(el, rows, keyOf, labelOf, colorFor, rowH, labelW, tipHtml) {
+function rangeChart(el, rows, keyOf, labelOf, colorFor, rowH, labelW, tipHtml, scaleRows) {   // scaleRows: rows that set the x scale (default: rows)
   if (!rows.length) { empty(el, 'No matched scenes with these filters.'); return; }
   // three stacked svgs so the top and bottom axes stay pinned while the rows scroll
   el.replaceChildren();
@@ -620,7 +625,7 @@ function rangeChart(el, rows, keyOf, labelOf, colorFor, rowH, labelW, tipHtml) {
   const part = (h, cls) => d3.select(el).append('svg').attr('class', cls).attr('width', w).attr('height', h).attr('viewBox', `0 0 ${w} ${h}`);
   const top = part(24, 'pin pin-top'), body = part(H + 6, 'pin-body'), bot = part(24, 'pin pin-bot');
   const f = {iw: w - labelW - 34, g: body.append('g').attr('transform', `translate(${labelW},3)`)};
-  const ext = [d3.min(rows, (r) => r.q1), d3.max(rows, (r) => r.q3)], lim = isAbs() ? span() : 10;
+  const all = scaleRows || rows, ext = [d3.min(all, (r) => r.q1), d3.max(all, (r) => r.q3)], lim = isAbs() ? span() : 10;
   const x = d3.scaleLinear().domain([Math.min(-lim, ext[0]), Math.max(lim, ext[1])]).range([0, f.iw]).nice();
   const y = d3.scaleBand().domain(rows.map(keyOf)).range([0, rows.length * rowH]).padding(0.3);
   // ±10% and ±5% tolerance bands (percent view only)
@@ -642,8 +647,17 @@ function rangeChart(el, rows, keyOf, labelOf, colorFor, rowH, labelW, tipHtml) {
 }
 function drawSat(v) {
   subtitle($('t-sat'), '{level} difference by satellite', v, true);
-  rangeChart($('ch-sat'), v.bySensor, (r) => r.sensor, (r) => r.sensor, (r) => colorOf(r.constellation), 22, 92,
-    (r) => `<b>${esc(r.sensor)}</b> <span class="m">(${esc(r.constellation)})</span><br>median <b>${dfmt(r.median)}</b> · middle half ${dfmt(r.q1)} to ${dfmt(r.q3)}<br><span class="m">${r.n} scenes, ${esc(r.first)} to ${esc(r.last)}</span>`);
+  // satellites side by side in columns that share one scale (as many as the width holds, up to 4), most scenes first, down each column
+  const el = $('ch-sat'), rows = v.bySensor, w = el.clientWidth || el.parentNode.clientWidth || 600;
+  const k = Math.max(1, Math.min(4, Math.floor(w / 380), Math.ceil(rows.length / 6)));
+  const tip = (r) => `<b>${esc(r.sensor)}</b> <span class="m">(${esc(r.constellation)})</span><br>median <b>${dfmt(r.median)}</b> · middle half ${dfmt(r.q1)} to ${dfmt(r.q3)}<br><span class="m">${r.n} scenes, ${esc(r.first)} to ${esc(r.last)}</span>`;
+  el.classList.toggle('satcols', k > 1);
+  el.style.gridTemplateColumns = k > 1 ? `repeat(${k}, minmax(0, 1fr))` : '';
+  if (k === 1 || !rows.length) { rangeChart(el, rows, (r) => r.sensor, (r) => r.sensor, (r) => colorOf(r.constellation), 22, 92, tip); return; }
+  const per = Math.ceil(rows.length / k);
+  el.replaceChildren(...d3.range(k).map(() => Object.assign(document.createElement('div'), {className: 'chart'})));
+  [...el.children].forEach((col, i) => rangeChart(col, rows.slice(i * per, (i + 1) * per), (r) => r.sensor, (r) => r.sensor,
+    (r) => colorOf(r.constellation), 22, 92, tip, rows));
 }
 function drawBand(v) {
   subtitle($('t-band'), '{level} difference by band', v, false);
