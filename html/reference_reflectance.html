@@ -151,7 +151,7 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
 <div class="card" id="card-band">
   <h2>By band</h2>
   <div class="subtitle" id="t-band"></div>
-  <p class="note">Median difference in every band at this site, for the constellation chosen. The bar is the middle half of scenes. Gray shading marks ±5% and ±10% (percent view).</p>
+  <p class="note">Difference in every band at this site, for the constellation chosen, as box plots: the box holds the middle 50% of scenes (25th to 75th percentile), the line in it is the median and the whiskers reach the 10th and 90th percentiles. Gray shading marks ±5% and ±10% (percent view).</p>
   <div class="chart" id="ch-band"></div>
 </div>
 
@@ -186,7 +186,7 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
 <div class="card">
   <h2>By satellite</h2>
   <div class="subtitle" id="t-sat"></div>
-  <p class="note">Median difference for each satellite (dot) with its middle half of scenes (bar); the number is its scene count. Satellites with more scenes come first, down each column; the columns share one scale. Gray shading marks ±5% and ±10% (percent view).</p>
+  <p class="note">Difference for each satellite as a box plot: the box holds the middle 50% of scenes (25th to 75th percentile), the line in it is the median and the whiskers reach the 10th and 90th percentiles; the number is its scene count. Satellites with more scenes come first, down each column; the columns share one scale. Gray shading marks ±5% and ±10% (percent view).</p>
   <div class="scroll"><div class="chart" id="ch-sat"></div></div>
 </div>
 
@@ -315,11 +315,11 @@ function views(site) {
     median: d.length ? q(d, 0.5) : null, iqr: d.length ? q(d, 0.75) - q(d, 0.25) : null};
   const bySensor = d3.groups(m, (r) => r.sensor).map(([sensor, rs]) => {
     const x = rs.map((r) => r.d).sort(d3.ascending), dates = rs.map((r) => r.date).sort();
-    return {sensor, constellation: rs[0].constellation, n: rs.length, median: q(x, 0.5), q1: q(x, 0.25), q3: q(x, 0.75), first: dates[0].slice(0, 10), last: dates[dates.length - 1].slice(0, 10)};
+    return {sensor, constellation: rs[0].constellation, n: rs.length, median: q(x, 0.5), q1: q(x, 0.25), q3: q(x, 0.75), p10: q(x, 0.1), p90: q(x, 0.9), first: dates[0].slice(0, 10), last: dates[dates.length - 1].slice(0, 10)};
   }).sort((x, y) => y.n - x.n || d3.ascending(x.sensor, y.sensor));
   const byBand = BANDS.map((k) => {
     const x = kept.filter((r) => r.sat[k] != null && r.ref[k] != null).map((r) => diffOf(r.sat[k], r.ref[k])).filter((v) => v != null).sort(d3.ascending);
-    return x.length ? {band: k, n: x.length, median: q(x, 0.5), q1: q(x, 0.25), q3: q(x, 0.75)} : null;
+    return x.length ? {band: k, n: x.length, median: q(x, 0.5), q1: q(x, 0.25), q3: q(x, 0.75), p10: q(x, 0.1), p90: q(x, 0.9)} : null;
   }).filter(Boolean);
   const daily = site.daily.filter((r) => r[(lv === 'S' ? 'ref_' : 'toa_') + b] != null && (!from || r.date >= from) && (!to || r.date <= to));
   return {inLevel, inGroup, groups, bands, sel, matched: m, summary, bySensor, byBand, daily};
@@ -495,7 +495,7 @@ function drawFinding(v) {
   if (!s.matched) {
     take.innerHTML = `At ${esc(siteName(state.site))}${esc(range)}, no ${esc(state.group || 'satellite')} scene in the ${bandPill} band has a ${esc(net(state.site))} ${lvl} reference record within 15 minutes with these filters.`;
   } else {
-    take.innerHTML = `At <b>${esc(siteName(state.site))}</b>${esc(range)}, ${esc(who)} read <b class="big">${dfmt(s.median)}</b> relative to ${esc(net(state.site))}'s ${lvl} reflectance in the ${bandPill} band: the median of ${d3.format(',d')(s.matched)} clear scenes matched to a reference record within 15 minutes, from ${s.sats} satellites. The middle half of scenes spans ${isAbs() ? d3.format('.4f')(s.iqr) + ' in reflectance' : d3.format('.1f')(s.iqr) + ' percentage points'}.`;
+    take.innerHTML = `At <b>${esc(siteName(state.site))}</b>${esc(range)}, ${esc(who)} read <b class="big">${dfmt(s.median)}</b> relative to ${esc(net(state.site))}'s ${lvl} reflectance in the ${bandPill} band: the median of ${d3.format(',d')(s.matched)} clear scenes matched to a reference record within 15 minutes, from ${s.sats} satellites. The middle 50% of scenes (25th to 75th percentile) spans ${isAbs() ? d3.format('.4f')(s.iqr) + ' in reflectance' : d3.format('.1f')(s.iqr) + ' percentage points'}.`;
   }
   const site = SITES[state.site] || {}, network = site.network || '';
   const key = state.site === 'ERUS' ? 'caveat-erus' : state.site === 'RVUS' ? 'caveat-rvus' : network === 'AERONET-OC' ? 'caveat-aoc' : network === 'HYPERNETS' ? 'caveat-hyp' : null;
@@ -625,7 +625,9 @@ function rangeChart(el, rows, keyOf, labelOf, colorFor, rowH, labelW, tipHtml, s
   const part = (h, cls) => d3.select(el).append('svg').attr('class', cls).attr('width', w).attr('height', h).attr('viewBox', `0 0 ${w} ${h}`);
   const top = part(24, 'pin pin-top'), body = part(H + 6, 'pin-body'), bot = part(24, 'pin pin-bot');
   const f = {iw: w - labelW - 34, g: body.append('g').attr('transform', `translate(${labelW},3)`)};
-  const all = scaleRows || rows, ext = [d3.min(all, (r) => r.q1), d3.max(all, (r) => r.q3)], lim = isAbs() ? span() : 10;
+  // the scale holds every box and nearly every whisker (a few rows with very few scenes can reach past it: their whiskers stop at the edge)
+  const all = scaleRows || rows, lim = isAbs() ? span() : 10;
+  const ext = [Math.min(d3.min(all, (r) => r.q1), d3.quantile(all, 0.05, (r) => r.p10)), Math.max(d3.max(all, (r) => r.q3), d3.quantile(all, 0.95, (r) => r.p90))];
   const x = d3.scaleLinear().domain([Math.min(-lim, ext[0]), Math.max(lim, ext[1])]).range([0, f.iw]).nice();
   const y = d3.scaleBand().domain(rows.map(keyOf)).range([0, rows.length * rowH]).padding(0.3);
   // ±10% and ±5% tolerance bands (percent view only)
@@ -637,20 +639,30 @@ function rangeChart(el, rows, keyOf, labelOf, colorFor, rowH, labelW, tipHtml, s
   bot.append('g').attr('transform', `translate(${labelW},0)`).call(d3.axisBottom(x).ticks(5).tickFormat(tickFmt));
   const mid = (r) => y(keyOf(r)) + y.bandwidth() / 2;
   f.g.selectAll('text.name').data(rows).join('text').attr('x', -8).attr('y', mid).attr('dy', '0.35em').attr('text-anchor', 'end').text(labelOf);
-  f.g.selectAll('line.iqr').data(rows).join('line').attr('x1', (r) => x(r.q1)).attr('x2', (r) => x(r.q3)).attr('y1', mid).attr('y2', mid)
-    .style('stroke', colorFor).style('stroke-width', 4).style('opacity', 0.45).style('stroke-linecap', 'round');
-  f.g.selectAll('circle').data(rows).join('circle').attr('cx', (r) => x(r.median)).attr('cy', mid).attr('r', 4.5).style('fill', colorFor)
-    .style('stroke', 'var(--surface)').style('stroke-width', 1.5);
+  // box plots: box = 25th to 75th percentile, line = median, whiskers = 10th to 90th percentile
+  const [x0, x1] = x.range(), cx = (v) => Math.max(x0, Math.min(x1, x(v)));
+  const bh = Math.min(12, Math.max(7, y.bandwidth() * 0.72)), cap = bh * 0.55;
+  const box = f.g.selectAll('g.box').data(rows).join('g').attr('class', 'box').attr('transform', (r) => `translate(0,${mid(r)})`);
+  box.append('line').attr('class', 'whisk').attr('x1', (r) => cx(r.p10)).attr('x2', (r) => cx(r.q1)).style('stroke', colorFor);
+  box.append('line').attr('class', 'whisk').attr('x1', (r) => cx(r.q3)).attr('x2', (r) => cx(r.p90)).style('stroke', colorFor);
+  box.filter((r) => x(r.p10) >= x0).append('line').attr('class', 'whisk').attr('x1', (r) => x(r.p10)).attr('x2', (r) => x(r.p10)).attr('y1', -cap / 2).attr('y2', cap / 2).style('stroke', colorFor);
+  box.filter((r) => x(r.p90) <= x1).append('line').attr('class', 'whisk').attr('x1', (r) => x(r.p90)).attr('x2', (r) => x(r.p90)).attr('y1', -cap / 2).attr('y2', cap / 2).style('stroke', colorFor);
+  box.append('rect').attr('class', 'iqr').attr('x', (r) => cx(r.q1)).attr('width', (r) => Math.max(2, cx(r.q3) - cx(r.q1))).attr('y', -bh / 2).attr('height', bh).attr('rx', 2)
+    .style('stroke', colorFor).style('fill', colorFor).style('fill-opacity', 0.28).style('stroke-width', 1.2);
+  box.selectAll('line.whisk').style('stroke-width', 1.2);
+  box.append('line').attr('class', 'med').attr('x1', (r) => x(r.median)).attr('x2', (r) => x(r.median)).attr('y1', -bh / 2 - 1).attr('y2', bh / 2 + 1)
+    .style('stroke', 'var(--ink)').style('stroke-width', 2.2);
   f.g.selectAll('text.n').data(rows).join('text').attr('x', f.iw + 6).attr('y', mid).attr('dy', '0.35em').text((r) => r.n);
   f.g.selectAll('rect.hit').data(rows).join('rect').attr('x', -labelW).attr('y', (r) => y(keyOf(r))).attr('width', f.iw + labelW + 30).attr('height', y.bandwidth())
     .style('fill', 'transparent').on('pointermove', (ev, r) => showTip(ev, tipHtml(r))).on('pointerleave', hideTip);
 }
+const spread = (r) => `box (25th to 75th percentile) ${dfmt(r.q1)} to ${dfmt(r.q3)}<br>whiskers (10th to 90th) ${dfmt(r.p10)} to ${dfmt(r.p90)}`;
 function drawSat(v) {
   subtitle($('t-sat'), '{level} difference by satellite', v, true);
   // satellites side by side in columns that share one scale (as many as the width holds, up to 4), most scenes first, down each column
   const el = $('ch-sat'), rows = v.bySensor, w = el.clientWidth || el.parentNode.clientWidth || 600;
   const k = Math.max(1, Math.min(4, Math.floor(w / 380), Math.ceil(rows.length / 6)));
-  const tip = (r) => `<b>${esc(r.sensor)}</b> <span class="m">(${esc(r.constellation)})</span><br>median <b>${dfmt(r.median)}</b> · middle half ${dfmt(r.q1)} to ${dfmt(r.q3)}<br><span class="m">${r.n} scenes, ${esc(r.first)} to ${esc(r.last)}</span>`;
+  const tip = (r) => `<b>${esc(r.sensor)}</b> <span class="m">(${esc(r.constellation)})</span><br>median <b>${dfmt(r.median)}</b><br>${spread(r)}<br><span class="m">${r.n} scenes, ${esc(r.first)} to ${esc(r.last)}</span>`;
   el.classList.toggle('satcols', k > 1);
   el.style.gridTemplateColumns = k > 1 ? `repeat(${k}, minmax(0, 1fr))` : '';
   if (k === 1 || !rows.length) { rangeChart(el, rows, (r) => r.sensor, (r) => r.sensor, (r) => colorOf(r.constellation), 22, 92, tip); return; }
@@ -662,7 +674,7 @@ function drawSat(v) {
 function drawBand(v) {
   subtitle($('t-band'), '{level} difference by band', v, false);
   rangeChart($('ch-band'), v.byBand, (r) => r.band, (r) => LABEL[r.band], (r) => BAND_COLOR[r.band], 26, 84,
-    (r) => `<b>${esc(LABEL[r.band])}</b><br>median <b>${dfmt(r.median)}</b> · middle half ${dfmt(r.q1)} to ${dfmt(r.q3)}<br><span class="m">${r.n} scenes</span>`);
+    (r) => `<b>${esc(LABEL[r.band])}</b><br>median <b>${dfmt(r.median)}</b><br>${spread(r)}<br><span class="m">${r.n} scenes</span>`);
 }
 function drawCatalog(site) {
   subtitle($('t-cat'), 'What CSDA holds', null, false);
