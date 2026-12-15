@@ -63,11 +63,12 @@ code { font-size: .92em; }
 .multi-btn::after { content: ''; position: absolute; right: 10px; top: 50%; margin-top: -3px; border: 4px solid transparent; border-top-color: currentColor; }
 .multi-pop { position: absolute; top: 100%; left: 0; margin-top: 4px; z-index: 30; width: 280px; max-width: calc(100vw - 32px); background: var(--surface);
   border: 1px solid var(--axis); border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.16); padding: 8px; color: var(--ink); font-size: 13px; }
-.multi-pop input { width: 100%; box-sizing: border-box; font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
-.multi-acts { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 4px; color: var(--ink-3); font-size: 12px; }
+.multi-pop input[type=search] { width: 100%; box-sizing: border-box; font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
+.multi-acts { display: flex; justify-content: flex-start; gap: 10px; align-items: center; margin: 6px 0 4px; color: var(--ink-3); font-size: 12px; }
 .multi-list { max-height: 260px; overflow: auto; }
-.multi-list label { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; padding: 4px 4px; border-radius: 5px; color: var(--ink) !important; font-size: 13px !important; cursor: pointer; }
+.multi-list label { display: flex !important; flex-direction: row !important; justify-content: flex-start; align-items: center; text-align: left; gap: 8px; padding: 4px 4px; border-radius: 5px; color: var(--ink) !important; font-size: 13px !important; cursor: pointer; }
 .multi-list label:hover, .multi-list label.hi { background: color-mix(in srgb, currentColor 8%, transparent); }
+.multi-list input[type=checkbox] { margin: 0; flex: 0 0 auto; width: auto; }
 .multi-list i { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
 .multi-list .n { margin-left: auto; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .multi-list .none { color: var(--ink-3); padding: 4px; }   /* the band picker: below the By band card, not pinned */
