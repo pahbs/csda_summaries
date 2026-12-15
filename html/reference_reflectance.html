@@ -54,9 +54,23 @@ code { font-size: .92em; }
 }
 .filters { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: flex-end; padding: 12px 0; border-bottom: 1px solid var(--grid);
   margin: 18px 0; position: sticky; top: 0; background: var(--surface); z-index: 5; }
-.filters label, .filters .field { font-size: 12.5px; color: var(--ink-2); display: flex; flex-direction: column; gap: 3px; }
+.filters label, .filters .field { font-size: 14px; color: var(--ink-2); display: flex; flex-direction: column; gap: 3px; }
 .filters .wide { flex-basis: 100%; }
-.filters.bandbar { position: static; margin-top: 0; }   /* the band picker: below the By band card, not pinned */
+.filters.bandbar { position: static; margin-top: 0; }
+.multi { position: relative; }
+.multi-btn { font: inherit; font-size: 13px; padding: 3px 26px 3px 8px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink);
+  cursor: pointer; text-align: left; min-width: 190px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; position: relative; }
+.multi-btn::after { content: ''; position: absolute; right: 10px; top: 50%; margin-top: -3px; border: 4px solid transparent; border-top-color: currentColor; }
+.multi-pop { position: absolute; top: 100%; left: 0; margin-top: 4px; z-index: 30; width: 280px; max-width: calc(100vw - 32px); background: var(--surface);
+  border: 1px solid var(--axis); border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.16); padding: 8px; color: var(--ink); font-size: 13px; }
+.multi-pop input { width: 100%; box-sizing: border-box; font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
+.multi-acts { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 4px; color: var(--ink-3); font-size: 12px; }
+.multi-list { max-height: 260px; overflow: auto; }
+.multi-list label { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; padding: 4px 4px; border-radius: 5px; color: var(--ink) !important; font-size: 13px !important; cursor: pointer; }
+.multi-list label:hover, .multi-list label.hi { background: color-mix(in srgb, currentColor 8%, transparent); }
+.multi-list i { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
+.multi-list .n { margin-left: auto; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.multi-list .none { color: var(--ink-3); padding: 4px; }   /* the band picker: below the By band card, not pinned */
 select { font: inherit; font-size: 13px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
 button.action { font: inherit; font-size: 12.5px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); cursor: pointer; }
 .bands { min-height: 26px; color: var(--ink-3); }
@@ -143,7 +157,14 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
 <div class="filters" id="filters">
   <div id="globe" role="img"></div>
   <label>Site<select id="f-site"></select></label>
-  <label>Constellation<select id="f-group"></select></label>
+  <div class="field multi" id="f-group-wrap"><span id="l-group">Constellation</span>
+    <button type="button" class="multi-btn" id="f-group" aria-haspopup="true" aria-expanded="false" aria-labelledby="l-group f-group">All constellations</button>
+    <div class="multi-pop" id="f-group-pop" hidden>
+      <input type="search" id="f-group-find" placeholder="Find a constellation" aria-label="Find a constellation" autocomplete="off">
+      <div class="multi-acts"><span id="f-group-count"></span><button type="button" class="action" id="f-group-all">All</button></div>
+      <div class="multi-list" id="f-group-list" role="group" aria-labelledby="l-group"></div>
+    </div>
+  </div>
   <label>Reflectance<select id="f-level"><option value="S">Surface (atmosphere removed)</option><option value="T">Top of atmosphere</option></select></label>
   <label>Condition<select id="f-clear"><option value="0">Any sky</option><option value="0.9">At least 90% clear</option><option value="0.99">At least 99% clear</option><option value="1">100% clear</option></select></label>
   <label>Difference<select id="f-metric"><option value="pct">Percent of reference</option><option value="abs">Reflectance units</option></select></label>
@@ -152,7 +173,7 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
 <div class="card" id="card-band">
   <h2>By band</h2>
   <div class="subtitle" id="t-band"></div>
-  <p class="note">Difference in every band at this site, for the constellation chosen, as box plots: the box holds the middle 50% of scenes (25th to 75th percentile), the line in it is the median and the whiskers reach the 10th and 90th percentiles. Gray shading marks ±5% and ±10% (percent view).</p>
+  <p class="note">Difference in every band at this site, for the constellations chosen, as box plots: the box holds the middle 50% of scenes (25th to 75th percentile), the line in it is the median and the whiskers reach the 10th and 90th percentiles. Gray shading marks ±5% and ±10% (percent view).</p>
   <div class="chart" id="ch-band"></div>
 </div>
 
@@ -266,6 +287,8 @@ function setState(p) {
   history.replaceState(null, '', q.toString() ? '#' + q : location.pathname + location.search);
   render();
 }
+const picked = () => state.group ? state.group.split('|') : [];   // constellations chosen ('' = all), kept as A|B|C in the address
+const pickedText = (none) => { const p = picked(); return !p.length ? none : p.length <= 3 ? (p.length < 3 ? p.join(' and ') : `${p[0]}, ${p[1]} and ${p[2]}`) : `${p.length} constellations`; };
 const isAbs = () => state.metric === 'abs';
 const pct = d3.format('+.1f');
 const dfmt = (v) => v == null ? '–' : isAbs() ? d3.format('+.4f')(v) : pct(v) + '%';
@@ -304,10 +327,10 @@ function diffOf(sat, ref) { return ref == null || sat == null ? null : isAbs() ?
 const q = (a, p) => d3.quantileSorted(a, p);
 function clearOK(r, minClear) { return r.clear != null ? r.clear >= minClear : (minClear === 0 || r.cloud === 0); }
 function views(site) {
-  const minClear = Number(state.minclear), lv = state.level, g = state.group, b = state.band, from = state.from, to = state.to;
+  const minClear = Number(state.minclear), lv = state.level, g = picked(), b = state.band, from = state.from, to = state.to;
   const inLevel = site.rows.filter((r) => r.level === lv);
   const groups = Array.from(new Set(inLevel.map((r) => r.constellation))).sort((x, y) => colorIdx(x) - colorIdx(y));
-  const inGroup = inLevel.filter((r) => !g || r.constellation === g);
+  const inGroup = inLevel.filter((r) => !g.length || g.includes(r.constellation));
   const bands = BANDS.filter((k) => inGroup.some((r) => r.sat[k] != null));
   const kept = inGroup.filter((r) => clearOK(r, minClear) && (!from || r.date.slice(0, 10) >= from) && (!to || r.date.slice(0, 10) <= to));
   const sel = kept.filter((r) => r.sat[b] != null).map((r) => ({...r, v: r.sat[b], rv: r.ref[b], d: diffOf(r.sat[b], r.ref[b])}));
@@ -371,7 +394,30 @@ function fillSites() {
   }));
 }
 $('f-site').addEventListener('change', (e) => setState({site: e.target.value, from: '', to: ''}));
-$('f-group').addEventListener('change', (e) => setState({group: e.target.value}));
+// the constellation picker: check any number (none checked = all); type to find one, Enter checks the first match
+const pop = $('f-group-pop'), btn = $('f-group'), find = $('f-group-find');
+const openPicker = (open) => { pop.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open) { find.value = ''; listGroups(); find.focus(); } };
+btn.addEventListener('click', () => openPicker(pop.hidden));
+document.addEventListener('pointerdown', (e) => { if (!pop.hidden && !$('f-group-wrap').contains(e.target)) openPicker(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { openPicker(false); btn.focus(); } });
+find.addEventListener('input', () => listGroups());
+find.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const first = $('f-group-list').querySelector('input'); if (first) { first.checked = !first.checked; first.dispatchEvent(new Event('change')); } } });
+$('f-group-all').addEventListener('click', () => setState({group: ''}));
+const togglePick = (name, on) => { const p = new Set(picked()); on ? p.add(name) : p.delete(name); setState({group: lastGroups.filter((x) => p.has(x)).join('|')}); };
+let lastGroups = [], lastCounts = new Map();
+function listGroups() {
+  const term = find.value.trim().toLowerCase(), p = new Set(picked());
+  const shown = lastGroups.filter((x) => !term || x.toLowerCase().includes(term));
+  $('f-group-count').textContent = p.size ? `${p.size} of ${lastGroups.length} checked` : `All ${lastGroups.length} shown`;
+  $('f-group-list').replaceChildren(...(shown.length ? shown.map((x, i) => {
+    const lab = document.createElement('label'); if (term && i === 0) lab.className = 'hi';
+    const cb = Object.assign(document.createElement('input'), {type: 'checkbox', checked: p.has(x)});
+    cb.addEventListener('change', () => togglePick(x, cb.checked));
+    const sw = document.createElement('i'); sw.style.background = colorOf(x);
+    lab.append(cb, sw, Object.assign(document.createElement('span'), {textContent: x}), Object.assign(document.createElement('span'), {className: 'n', textContent: d3.format(',d')(lastCounts.get(x) || 0)}));
+    return lab;
+  }) : [Object.assign(document.createElement('div'), {className: 'none', textContent: 'No constellation matches'})]));
+}
 $('f-level').addEventListener('change', (e) => setState({level: e.target.value}));
 $('f-clear').addEventListener('change', (e) => setState({minclear: e.target.value}));
 $('f-metric').addEventListener('change', (e) => setState({metric: e.target.value}));
@@ -379,9 +425,9 @@ $('range-reset').addEventListener('click', () => setState({from: '', to: ''}));
 
 function drawControls(v) {
   $('f-site').value = state.site; $('f-level').value = state.level; $('f-clear').value = state.minclear; $('f-metric').value = state.metric;
-  const g = $('f-group');
-  g.replaceChildren(new Option('All constellations', ''), ...v.groups.map((x) => new Option(x, x)));
-  g.value = v.groups.includes(state.group) ? state.group : '';
+  lastGroups = v.groups; lastCounts = d3.rollup(v.inLevel, (rs) => rs.length, (r) => r.constellation);
+  btn.textContent = pickedText('All constellations'); btn.title = picked().join(', ') || 'All constellations';
+  if (!pop.hidden) listGroups();
   drawSpectrum(v);
 }
 
@@ -490,11 +536,11 @@ function drawSpectrum(v) {
 // ---------------------------------------------------------------- the finding and the globe
 function drawFinding(v) {
   const s = v.summary, range = state.from && state.to ? ` between ${day(new Date(state.from))} and ${day(new Date(state.to))}` : '';
-  const who = state.group || 'CSDA satellites', lvl = state.level === 'S' ? 'surface' : 'top-of-atmosphere';
+  const who = pickedText('CSDA satellites'), lvl = state.level === 'S' ? 'surface' : 'top-of-atmosphere';
   const take = $('take');
   const bandPill = `<span class="pill band" style="background:${BAND_COLOR[state.band] || 'var(--axis)'};color:${BAND_INK[state.band] || '#fff'}">${esc(`${LABEL[state.band]} (${centerText(v, state.band)} nm)`)}</span>`;   // as in the chart titles
   if (!s.matched) {
-    take.innerHTML = `At ${esc(siteName(state.site))}${esc(range)}, no ${esc(state.group || 'satellite')} scene in the ${bandPill} band has a ${esc(net(state.site))} ${lvl} reference record within 15 minutes with these filters.`;
+    take.innerHTML = `At ${esc(siteName(state.site))}${esc(range)}, no ${esc(pickedText('satellite'))} scene in the ${bandPill} band has a ${esc(net(state.site))} ${lvl} reference record within 15 minutes with these filters.`;
   } else {
     take.innerHTML = `At <b>${esc(siteName(state.site))}</b>${esc(range)}, ${esc(who)} read <b class="big">${dfmt(s.median)}</b> relative to ${esc(net(state.site))}'s ${lvl} reflectance in the ${bandPill} band: the median of ${d3.format(',d')(s.matched)} clear scenes matched to a reference record within 15 minutes, from ${s.sats} satellites. The middle 50% of scenes (25th to 75th percentile) spans ${isAbs() ? d3.format('.4f')(s.iqr) + ' in reflectance' : d3.format('.1f')(s.iqr) + ' percentage points'}.`;
   }
@@ -721,7 +767,7 @@ function render() {
   load(state.site).then((site) => {
     if (my !== token) return;
     let v = views(site);
-    if (!v.groups.includes(state.group) && state.group) { state.group = ''; v = views(site); }
+    if (picked().some((x) => !v.groups.includes(x))) { state.group = picked().filter((x) => v.groups.includes(x)).join('|'); v = views(site); }
     if (v.bands.length && !v.bands.includes(state.band)) { state.band = v.bands.includes('red') ? 'red' : v.bands[0]; v = views(site); }
     drawControls(v); drawFinding(v); drawGlobe();
     drawTimeline(v); drawBrush(v); drawDrift(v); drawSat(v); drawBand(v); drawCatalog(site); drawTable(v);
