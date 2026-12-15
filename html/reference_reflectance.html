@@ -80,7 +80,7 @@ button.action:focus-visible, select:focus-visible { outline: 2px solid var(--ink
 .take { flex: 1 1 auto; min-width: 0; font-size: 17px; line-height: 1.5; margin: 0; max-width: 70ch; }
 .take .big { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .caveat { margin: 0; max-width: 90ch; font-size: 12.5px; color: var(--ink-2); border-left: 3px solid var(--warn); padding-left: 10px; }
-#globe { flex: 0 0 auto; width: 88px; height: 88px; color: var(--ink); }
+#globe { flex: 0 0 auto; width: 64px; height: 64px; color: var(--ink); margin-right: -10px; }   /* left of the site picker, in the pinned bar */
 #globe .sea { fill: var(--sea); stroke: var(--axis); }
 #globe .land { fill: var(--land); }
 #globe .grat { fill: none; stroke: var(--grid); stroke-width: .5; }
@@ -141,6 +141,7 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
 <p class="note" style="margin:8px 0 0"><span id="updated"></span></p>
 
 <div class="filters" id="filters">
+  <div id="globe" role="img"></div>
   <label>Site<select id="f-site"></select></label>
   <label>Constellation<select id="f-group"></select></label>
   <label>Reflectance<select id="f-level"><option value="S">Surface (atmosphere removed)</option><option value="T">Top of atmosphere</option></select></label>
@@ -160,7 +161,7 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
 </div>
 
 <section class="finding">
-  <div class="take-row"><p class="take" id="take">Loading…</p><div id="globe" role="img"></div></div>
+  <div class="take-row"><p class="take" id="take">Loading…</p></div>
   <p class="caveat" id="caveat" hidden></p>
 </section>
 
@@ -519,14 +520,14 @@ function drawGlobe() {
   const el = $('globe'), s = SITES[state.site];
   el.replaceChildren();
   if (!s || s.lat == null) return;
-  const S = 88, proj = d3.geoOrthographic().scale(S / 2 - 1.5).translate([S / 2, S / 2]).rotate([-s.lon, -s.lat]).clipAngle(90), path = d3.geoPath(proj);
+  const S = 64, proj = d3.geoOrthographic().scale(S / 2 - 1.5).translate([S / 2, S / 2]).rotate([-s.lon, -s.lat]).clipAngle(90), path = d3.geoPath(proj);
   el.setAttribute('aria-label', `Globe showing ${siteName(state.site)} at ${Math.abs(s.lat).toFixed(1)}°${s.lat >= 0 ? 'N' : 'S'}, ${Math.abs(s.lon).toFixed(1)}°${s.lon >= 0 ? 'E' : 'W'}`);
   const svg = d3.select(el).append('svg').attr('width', S).attr('height', S).attr('viewBox', `0 0 ${S} ${S}`);
   svg.append('path').attr('class', 'sea').attr('d', path({type: 'Sphere'}));
   svg.append('path').attr('class', 'grat').attr('d', path(d3.geoGraticule10()));
   svg.append('path').attr('class', 'land').attr('d', path({type: 'MultiPolygon', coordinates: landRings().map((r) => [r])}));
   const [x, y] = proj([s.lon, s.lat]);
-  svg.append('circle').attr('class', 'spot').attr('cx', x).attr('cy', y).attr('r', 4);
+  svg.append('circle').attr('class', 'spot').attr('cx', x).attr('cy', y).attr('r', 3.5);
 }
 
 // ---------------------------------------------------------------- charts
