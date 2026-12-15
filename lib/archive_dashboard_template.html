@@ -418,7 +418,7 @@ function color(v, max) {
 
 // One tab per vendor, as on the density page; a vendor with several constellations gets a Constellation picker
 const vendorOf = i => DATA.tabs[i].vendor;
-const SUBTITLE = {Vantor: 'Legion, WorldView-2/3, etc.'};   // a vendor's line under its tab, where the list of constellations is long
+const SUBTITLE = {Vantor: 'Legion, WorldView-2/3, etc.', Planet: 'SuperDove, Tanager, etc.'};   // a vendor's line under its tab, where the list of constellations is long
 const lastOf = {};   // the constellation last shown for each vendor
 function renderTabs() {
   const cur = vendorOf(state.tab), vendors = [...new Set(DATA.tabs.map(t => t.vendor))];
