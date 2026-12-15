@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<!-- The footprints map page (html/footprints_csda_map.html), written by lib/footprints_page.py from
+     notebooks/footprint_CSDA_eval_all_data.ipynb. Placeholders in double braces are filled in by footprints_page.py.
+     Same tokens, type and header as html/archive_first_look.html, html/archive_density.html and the sites maps. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSDA Evaluation Image Footprints</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root {
+  --surface: #fcfcfb; --surface-2: #f3f2ee; --ink: #0b0b0b; --ink-2: #52514e; --ink-3: #6f6e69; --grid: #e1e0d9; --axis: #c3c2b7;
+  --series: #2a78d6; --link: #1c5cab; --wip-bg: #fef3c7; --wip-ink: #92400e; --new-bg: #fde7d9; --new-ink: #9a3412;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface: #1a1a19; --surface-2: #232322; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #a3a297; --grid: #2c2c2a; --axis: #383835;
+    --series: #3987e5; --link: #86b6ef; --wip-bg: #4a3a12; --wip-ink: #f5d38a; --new-bg: #4a2412; --new-ink: #fdba8c;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #1a1a19; --surface-2: #232322; --ink: #f0efec; --ink-2: #c3c2b7; --ink-3: #a3a297; --grid: #2c2c2a; --axis: #383835;
+  --series: #3987e5; --link: #86b6ef; --wip-bg: #4a3a12; --wip-ink: #f5d38a; --new-bg: #4a2412; --new-ink: #fdba8c;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--surface); }
+.viz-root { background: var(--surface); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh; padding-block: 24px 40px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1400px; margin: 0 auto; }
+.titlebar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.eyebrow { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+h1 { font-size: 24px; margin: 0 0 4px; font-weight: 650; text-wrap: balance; }
+.subhead { color: var(--ink-2); font-size: 15.5px; margin: 0 0 6px; max-width: 80ch; }
+.note { color: var(--ink-2); font-size: 12.5px; margin: 0 0 10px; }
+a { color: var(--link); }
+code { font-size: .92em; background: var(--surface-2); padding: 0 5px; border-radius: 4px; }
+.themebtn { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink);
+  font-size: 18px; line-height: 1; cursor: pointer; padding: 0; }
+.themebtn:hover { background: var(--surface-2); }
+.updated { display: inline-block; padding: 1px 9px; border-radius: 9999px; background: var(--ink); color: var(--surface); font-weight: 600; font-size: 11.5px; white-space: nowrap; }
+.updated.stale { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.wip { display: inline-block; white-space: nowrap; padding: 1px 9px; border-radius: 9999px; font-weight: 600; font-size: 11.5px; background: var(--wip-bg); color: var(--wip-ink); }
+.newtag { display: inline-block; white-space: nowrap; padding: 0 7px; border-radius: 9999px; font-weight: 650; font-size: 10.5px; letter-spacing: .03em;
+  background: var(--new-bg); color: var(--new-ink); }
+.warn { background: var(--surface-2); border-radius: 8px; padding: 8px 12px; font-size: 13.5px; margin: 12px 0 0; }
+.warn p { margin: 0; }
+.warn p + p { margin-top: 6px; }
+/* What is new: a card that can be hidden (remembered until the next update), and a pill to bring it back */
+.whatsnew { position: relative; background: var(--surface); border: 1px solid var(--grid); border-left: 3px solid var(--new-ink); border-radius: 8px;
+  padding: 10px 44px 10px 14px; margin: 12px 0 0; }
+.whatsnew h2 { font-size: 14.5px; margin: 0 0 4px; font-weight: 650; }
+.whatsnew p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+.whatsnew .tablewrap { max-height: 220px; overflow: auto; margin-top: 8px; border-top: 1px solid var(--grid); }
+.whatsnew table { border-collapse: collapse; font-size: 12.5px; width: 100%; font-variant-numeric: tabular-nums; }
+.whatsnew th { position: sticky; top: 0; background: var(--surface); text-align: left; font-weight: 620; color: var(--ink-2); padding: 4px 8px; border-bottom: 1px solid var(--grid); }
+.whatsnew td { padding: 3px 8px; border-bottom: 1px solid var(--grid); }
+.whatsnew .num { text-align: right; }
+.whatsnew tr[data-site] { cursor: pointer; }
+.whatsnew tr[data-site]:hover td { background: var(--surface-2); }
+.closebtn { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface);
+  color: var(--ink-2); font-size: 16px; line-height: 1; cursor: pointer; padding: 0; }
+.closebtn:hover { background: var(--surface-2); color: var(--ink); }
+.pillbtn { font: inherit; font-size: 12.5px; padding: 3px 12px; border-radius: 9999px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); cursor: pointer; }
+.pillbtn:hover { background: var(--surface-2); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0 8px; font-size: 14px; }
+.toolbar label { font-weight: 620; }
+.toolbar input[type=search] { font: inherit; font-size: 14px; width: min(320px, 100%); padding: 5px 10px; border-radius: 8px; border: 1px solid var(--axis);
+  background: var(--surface); color: var(--ink); }
+.toolbar .note { margin: 0; }
+.card { background: var(--surface); border: 1px solid var(--grid); border-radius: 12px; padding: 8px; }
+#map { height: max(520px, calc(100vh - 150px)); border-radius: 8px; }
+/* full window: the map card covers the browser window (not the whole screen); Esc or the button returns */
+body.fullwin { overflow: hidden; }
+body.fullwin .card { position: fixed; inset: 0; z-index: 2000; border-radius: 0; border: 0; padding: 0; }
+body.fullwin #map { height: 100vh; border-radius: 0; }
+/* leaflet in the page's type and colors */
+.leaflet-container { font: 12px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--surface-2); }
+.leaflet-bar { border: 1px solid var(--grid) !important; box-shadow: 0 1px 4px rgba(0,0,0,.14) !important; border-radius: 8px !important; overflow: hidden; }
+.leaflet-bar a { background: var(--surface); color: var(--ink); border-bottom-color: var(--grid); }
+.leaflet-bar a:hover { background: var(--surface-2); }
+.leaflet-bar a.fw { font-size: 15px; line-height: 30px; font-weight: 600; }
+.leaflet-control-layers { background: var(--surface); color: var(--ink); border: 1px solid var(--grid) !important; border-radius: 8px !important; box-shadow: 0 1px 4px rgba(0,0,0,.14) !important; }
+.leaflet-control-layers-separator { border-top-color: var(--grid); }
+.leaflet-tooltip { background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 6px; box-shadow: none; }
+.leaflet-tooltip-top:before { border-top-color: var(--axis); }
+.leaflet-control-scale-line { background: color-mix(in oklab, var(--surface) 80%, transparent); color: var(--ink); border-color: var(--ink-2); }
+.leaflet-control-attribution { background: color-mix(in oklab, var(--surface) 80%, transparent) !important; color: var(--ink-3); }
+.leaflet-control-attribution a { color: var(--link); }
+/* layers panel: one row per constellation, with its color, count and a switch */
+.panel { background: var(--surface); color: var(--ink); border: 1px solid var(--grid); border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.14);
+  padding: 8px 10px; font-size: 12.5px; max-height: calc(100% - 20px); overflow: auto; min-width: 200px; }
+.panel h3 { font-size: 12px; margin: 0 0 4px; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.panel h3 button { font: inherit; font-size: 11px; text-transform: none; letter-spacing: 0; border: 0; background: none; color: var(--link); cursor: pointer; padding: 0; }
+.panel label { display: flex; align-items: center; gap: 7px; padding: 2px 0; cursor: pointer; white-space: nowrap; }
+.panel label .n { margin-left: auto; color: var(--ink-3); font-variant-numeric: tabular-nums; padding-left: 10px; }
+.panel .vendor { font-weight: 620; margin-top: 6px; }
+.panel .sw { width: 14px; height: 10px; border-radius: 2px; border: 2px solid; flex: 0 0 auto; }
+.panel .sep { border-top: 1px solid var(--grid); margin: 6px 0; }
+.panel.collapsed .body { display: none; }
+/* what is under a click: every footprint there, from every layer */
+.here { position: absolute; z-index: 1000; top: 10px; right: 10px; bottom: 10px; width: min(380px, calc(100% - 70px)); display: flex; flex-direction: column;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--grid); border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
+.here[hidden] { display: none !important; }
+.here header { padding: 10px 40px 8px 12px; border-bottom: 1px solid var(--grid); position: relative; }
+.here header h3 { margin: 0; font-size: 14px; font-weight: 650; }
+.here header p { margin: 2px 0 0; font-size: 12px; color: var(--ink-2); }
+.here .list { overflow: auto; flex: 1; }
+.here .row { display: grid; grid-template-columns: 12px 1fr auto; gap: 2px 8px; padding: 7px 12px; border-bottom: 1px solid var(--grid); cursor: pointer; font-size: 12.5px; }
+.here .row:hover, .here .row.on { background: var(--surface-2); }
+.here .row .sw { width: 10px; height: 10px; border-radius: 2px; margin-top: 4px; }
+.here .row .t { font-weight: 620; }
+.here .row .d { color: var(--ink-2); grid-column: 2 / 4; }
+.here .row .when { color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.here .empty { padding: 12px; color: var(--ink-2); font-size: 13px; }
+@media (max-width: 640px) { h1 { font-size: 20px; } .here { top: auto; height: 55%; width: calc(100% - 20px); } }
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+<div class="titlebar"><div><p class="eyebrow">CSDA Evaluation Image Footprints</p>
+  <h1>Footprints of the images available for CSDA SME evaluations</h1></div>
+  <button type="button" class="themebtn" id="theme" aria-label="Switch to dark mode" title="Switch to dark mode">◐</button></div>
+<p class="subhead">Images delivered for CSDA requests at the sites of the <a href="https://docs.google.com/spreadsheets/d/13MrpqFtAOqQY9WdW9lHNsqjCbG-e3VQkEDbHOGIKa6k/edit?gid=538266839#gid=538266839" target="_blank">CSDA Evaluation Sites Database</a>, and on ADAPT: one outline per acquisition, colored by constellation.</p>
+<p class="note" style="margin:4px 0 0">Paul Montesano, PhD · NASA Goddard Space Flight Center; ESSIC · CSDA Multispectral Optical SME Group ·
+  <a href="mailto:paul.m.montesano@nasa.gov">paul.m.montesano@nasa.gov</a> · <span id="updated"></span></p>
+<div class="warn">
+  <p>An image footprint should <b>completely cover</b> a site's AOI (dashed outline; the larger dashed circle is a 25 km ring drawn to find small sites).
+    Point at the map to see how many footprints are there; <b>click to list them all</b>, from every layer, and point at a row to pick out its footprint.</p>
+  <p><span class="wip">Work in progress</span> <i>Some images could not be footprinted and are missing from the map.</i></p>
+</div>
+{{WHATS_NEW}}
+<div class="toolbar"><label for="find">Go to a site</label>
+  <input type="search" id="find" list="sitelist" placeholder="Site name, e.g. Railroad Valley" autocomplete="off">
+  <datalist id="sitelist"></datalist>
+  <span class="note" id="findNote"></span>
+  <button type="button" class="pillbtn" id="showNew" hidden>Show what is new</button></div>
+<div class="card"><div id="map"></div></div>
+</div></div>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const D = JSON.parse($('data').textContent);
+  const store = {get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                 set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+                 del: k => { try { localStorage.removeItem(k); } catch (e) {} }};
+
+  // light or dark: follows the system setting unless the button picks one for this visit
+  const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+  const themeLabel = () => { const next = dark() ? 'light' : 'dark', b = $('theme'); b.title = `Switch to ${next} mode`; b.setAttribute('aria-label', `Switch to ${next} mode`); };
+  $('theme').addEventListener('click', () => { document.documentElement.dataset.theme = dark() ? 'light' : 'dark'; themeLabel(); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeLabel);
+  themeLabel();
+
+  (function (text) {   // "Last updated", with its age once over a day; flagged past a week
+    const days = Math.floor((Date.now() - new Date(text).getTime()) / 864e5), node = $('updated');
+    node.className = 'updated' + (days > 7 ? ' stale' : '');
+    node.textContent = `Last updated: ${text}` + (days >= 2 && days < 1e4 ? ` · ${days} days ago` : '') + (days > 7 ? ' · due for an update' : '');
+  })(D.updated);
+
+  // What is new: hidden until the next update once closed
+  const wn = $('whatsnew'), wnKey = 'fpWhatsNewHidden', showNew = $('showNew');
+  function setNew(hide) {
+    if (!wn) return;
+    wn.hidden = hide; showNew.hidden = !hide;
+    hide ? store.set(wnKey, D.updated) : store.del(wnKey);
+  }
+  if (wn) {
+    wn.querySelector('.closebtn').addEventListener('click', () => setNew(true));
+    showNew.addEventListener('click', () => setNew(false));
+    if (store.get(wnKey) === D.updated) setNew(true);
+  }
+
+  // ── map ──────────────────────────────────────────────────────────────────────
+  const map = L.map('map', {preferCanvas: false, worldCopyJump: true, zoomSnap: 0.5});
+  const bases = {
+    'Streets (OpenStreetMap)': L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+      {maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}),
+    'Imagery (Esri)': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      {maxZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'}),
+    'Light (CARTO)': L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+      {maxZoom: 19, subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO'}),
+  };
+  bases['Streets (OpenStreetMap)'].addTo(map);
+  L.control.layers(bases, null, {position: 'topright'}).addTo(map);
+  L.control.scale({imperial: false}).addTo(map);
+
+  // full window (inside the browser, not the whole screen)
+  const FW = L.Control.extend({options: {position: 'topleft'}, onAdd() {
+    const bar = L.DomUtil.create('div', 'leaflet-bar'), a = L.DomUtil.create('a', 'fw', bar);
+    a.href = '#'; a.innerHTML = '⤢'; a.title = 'Map in the full browser window (Esc to return)'; a.setAttribute('role', 'button');
+    L.DomEvent.on(a, 'click', e => { L.DomEvent.preventDefault(e); toggleFull(); });
+    this._a = a; return bar; }});
+  const fw = new FW().addTo(map);
+  function toggleFull(on) {
+    on = on === undefined ? !document.body.classList.contains('fullwin') : on;
+    document.body.classList.toggle('fullwin', on);
+    fw._a.innerHTML = on ? '⤡' : '⤢'; fw._a.title = on ? 'Back to the page (Esc)' : 'Map in the full browser window (Esc to return)';
+    setTimeout(() => map.invalidateSize(), 50);
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('fullwin')) toggleFull(false); });
+
+  // sites: AOI outlines and 25 km rings, dashed and unfilled so the map stays readable
+  const siteStyle = {color: '#0b0b0b', weight: 1.6, opacity: .9, dashArray: '5 4', fill: false, interactive: false};
+  const ringStyle = {color: '#52514e', weight: 1, opacity: .7, dashArray: '2 5', fill: false, interactive: false};
+  const sitesLayer = L.layerGroup(), ringsLayer = L.layerGroup();
+  D.sites.forEach(s => {
+    if (s.geom) L.geoJSON(s.geom, {style: siteStyle, interactive: false}).addTo(sitesLayer);
+    L.circle([s.lat, s.lon], Object.assign({radius: s.ring_m}, ringStyle)).addTo(ringsLayer);
+  });
+  sitesLayer.addTo(map); ringsLayer.addTo(map);
+
+  // footprints: outlines only; filled lightly only while picked out
+  const G = D.groups, F = D.footprints;
+  const base = g => ({color: G[g].color, weight: 1.4, opacity: .9, fill: true, fillColor: G[g].color, fillOpacity: 0, interactive: false});
+  const groupOn = G.map(() => true);
+  let newOnly = false;
+  const layer = F.map(f => {
+    const l = L.geoJSON(f.geom, {style: base(f.g), interactive: false});
+    const b = l.getBounds(); f.bb = [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()];
+    return l;
+  });
+  const visible = i => groupOn[F[i].g] && (!newOnly || F[i].new);
+  function redraw() { F.forEach((f, i) => { const on = visible(i); if (on && !map.hasLayer(layer[i])) layer[i].addTo(map); if (!on && map.hasLayer(layer[i])) map.removeLayer(layer[i]); }); }
+  redraw();
+
+  // point in polygon (lon, lat), for every footprint under the pointer
+  function inRing(x, y, r) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      const xi = r[i][0], yi = r[i][1], xj = r[j][0], yj = r[j][1];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
+  function inPoly(x, y, p) { if (!inRing(x, y, p[0])) return false; for (let k = 1; k < p.length; k++) if (inRing(x, y, p[k])) return false; return true; }
+  function contains(geom, x, y) { return geom.type === 'Polygon' ? inPoly(x, y, geom.coordinates) : geom.coordinates.some(p => inPoly(x, y, p)); }
+  function under(ll) {
+    const x = ((ll.lng + 180) % 360 + 360) % 360 - 180, y = ll.lat, out = [];
+    F.forEach((f, i) => { if (visible(i) && y >= f.bb[0] && y <= f.bb[2] && x >= f.bb[1] && x <= f.bb[3] && contains(f.geom, x, y)) out.push(i); });
+    return out;
+  }
+  // picked out: brighter and lightly filled; the rest dimmed while a row is pointed at
+  let lit = [];
+  function light(ids, focus) {
+    lit.forEach(i => layer[i].setStyle(base(F[i].g)));
+    if (focus !== undefined) F.forEach((f, i) => { if (visible(i) && i !== focus) layer[i].setStyle({opacity: .25}); });
+    lit = focus !== undefined ? F.map((_, i) => i) : ids;
+    ids.forEach(i => { layer[i].setStyle({weight: i === focus ? 3 : 2.2, opacity: 1, fillOpacity: i === focus ? .22 : .06}); if (i === focus) layer[i].bringToFront(); });
+  }
+  const tip = L.tooltip({direction: 'top', offset: [0, -8], opacity: 1});
+  let hoverIds = [], pinned = false;
+  map.on('mousemove', L.Util.throttle(e => {
+    if (pinned) return;
+    hoverIds = under(e.latlng);
+    light(hoverIds);
+    if (hoverIds.length) tip.setLatLng(e.latlng).setContent(`${hoverIds.length} footprint${hoverIds.length > 1 ? 's' : ''} here · click to list`).addTo(map);
+    else map.removeLayer(tip);
+  }, 60));
+  map.on('mouseout', () => { if (!pinned) { light([]); map.removeLayer(tip); } });
+
+  // the list of what is under a click
+  const here = L.DomUtil.create('div', 'here', map.getContainer()); here.hidden = true;
+  L.DomEvent.disableClickPropagation(here); L.DomEvent.disableScrollPropagation(here);
+  const mark = L.circleMarker([0, 0], {radius: 5, color: '#0b0b0b', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false});
+  function sitesAt(ll) {
+    return D.sites.filter(s => s.geom && contains(s.geom, ll.lng, ll.lat)).map(s => s.name);
+  }
+  function closeHere() { here.hidden = true; pinned = false; light([]); map.removeLayer(mark); }
+  map.on('click', e => {
+    const ids = under(e.latlng).sort((a, b) => F[b].date.localeCompare(F[a].date));
+    map.removeLayer(tip); pinned = true; mark.setLatLng(e.latlng).addTo(map); light(ids);
+    const inside = sitesAt(e.latlng);
+    here.innerHTML = `<header><h3>${ids.length ? `${ids.length} footprint${ids.length > 1 ? 's' : ''} at this point` : 'No footprint at this point'}</h3>` +
+      `<p>${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)}${inside.length ? ` · inside the AOI of ${esc(inside.join(', '))}` : ''}` +
+      `${ids.length ? ' · newest first; point at a row to pick out its footprint, click it to zoom' : ''}</p>` +
+      `<button type="button" class="closebtn" title="Close (Esc)" aria-label="Close">×</button></header><div class="list">` +
+      (ids.length ? ids.map(i => { const f = F[i], g = G[f.g];
+        return `<div class="row" data-i="${i}"><i class="sw" style="background:${g.color}"></i>` +
+          `<span class="t">${esc(g.constellation)} <span style="color:var(--ink-3);font-weight:400">${esc(f.sensor)}</span>${f.new ? ' <span class="newtag">NEW</span>' : ''}</span>` +
+          `<span class="when">${esc(f.date)}</span>` +
+          `<span class="d">${esc([f.site, f.type, f.level, f.rad, f.cloud != null ? `cloud ${f.cloud}%` : '', f.view != null ? `view ${f.view}°` : '', f.gsd ? `${f.gsd} m` : ''].filter(Boolean).join(' · '))}` +
+          `<br><span style="color:var(--ink-3)">${esc(f.id)}</span></span></div>`; }).join('')
+        : `<p class="empty">Nothing in the layers shown covers this point. Layers can be switched on in the panel at the top left.</p>`) + '</div>';
+    here.hidden = false;
+    here.querySelector('.closebtn').addEventListener('click', closeHere);
+    here.querySelectorAll('.row').forEach(r => {
+      const i = +r.dataset.i;
+      r.addEventListener('mouseenter', () => light(ids, i));
+      r.addEventListener('mouseleave', () => light(ids));
+      r.addEventListener('click', () => { here.querySelectorAll('.row.on').forEach(x => x.classList.remove('on')); r.classList.add('on');
+        map.fitBounds(layer[i].getBounds().pad(.15)); });
+    });
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !here.hidden) closeHere(); });
+
+  // layers panel: constellations by company, what is new, sites
+  const Panel = L.Control.extend({options: {position: 'topleft'}, onAdd() {
+    const d = L.DomUtil.create('div', 'panel'); L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+    let html = `<h3>Footprints <button type="button" id="pToggle">hide</button></h3><div class="body">`, vendor = null;
+    G.forEach((g, k) => {
+      if (g.vendor !== vendor) { vendor = g.vendor; html += `<div class="vendor">${esc(vendor)}</div>`; }
+      html += `<label><input type="checkbox" data-g="${k}" checked><i class="sw" style="border-color:${g.color}"></i>${esc(g.constellation)}<span class="n">${g.n}</span></label>`;
+    });
+    html += `<div class="sep"></div>` +
+      (D.new_count ? `<label><input type="checkbox" id="pNew"><span>Only what is new <span class="newtag">${D.new_count}</span></span></label>` : '') +
+      `<label><input type="checkbox" id="pSites" checked><span>Site AOIs</span></label>` +
+      `<label><input type="checkbox" id="pRings" checked><span>25 km rings</span></label>` +
+      `<div class="sep"></div><span style="color:var(--ink-3)">${F.length.toLocaleString()} acquisitions</span></div>`;
+    d.innerHTML = html;
+    d.querySelectorAll('input[data-g]').forEach(c => c.addEventListener('change', () => { groupOn[+c.dataset.g] = c.checked; redraw(); }));
+    const nb = d.querySelector('#pNew'); if (nb) nb.addEventListener('change', () => { newOnly = nb.checked; redraw(); });
+    d.querySelector('#pSites').addEventListener('change', e => e.target.checked ? sitesLayer.addTo(map) : map.removeLayer(sitesLayer));
+    d.querySelector('#pRings').addEventListener('change', e => e.target.checked ? ringsLayer.addTo(map) : map.removeLayer(ringsLayer));
+    d.querySelector('#pToggle').addEventListener('click', e => { const c = d.classList.toggle('collapsed'); e.target.textContent = c ? 'show' : 'hide'; });
+    return d; }});
+  new Panel().addTo(map);
+
+  // go to a site (those with footprints first); rows of the what-is-new table do the same
+  const byName = new Map(D.sites.map(s => [s.name.toLowerCase(), s]));
+  $('sitelist').innerHTML = D.sites.slice().sort((a, b) => (b.n > 0) - (a.n > 0) || a.name.localeCompare(b.name))
+    .map(s => `<option value="${esc(s.name)}">${s.n ? `${s.n} acquisitions` : 'no footprints'}</option>`).join('');
+  function goSite(name) {
+    const s = byName.get(String(name).toLowerCase());
+    if (!s) { $('findNote').textContent = name ? 'No site by that name' : ''; return false; }
+    map.fitBounds(L.latLng(s.lat, s.lon).toBounds(s.ring_m * 2.2));
+    $('findNote').textContent = `${s.name}: ${s.n ? `${s.n} acquisition${s.n > 1 ? 's' : ''}` : 'no footprints yet'}`;
+    $('map').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+    return true;
+  }
+  $('find').addEventListener('change', e => goSite(e.target.value.trim()));
+  $('find').addEventListener('keydown', e => { if (e.key === 'Enter') goSite(e.target.value.trim()); });
+  if (wn) wn.querySelectorAll('tr[data-site]').forEach(r => r.addEventListener('click', () => goSite(r.dataset.site)));
+
+  const all = L.latLngBounds(F.map(f => [[f.bb[0], f.bb[1]], [f.bb[2], f.bb[3]]]).flat());
+  map.fitBounds(all.pad(.05));
+})();
+</script>
+<script data-goatcounter="https://pahbs.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
