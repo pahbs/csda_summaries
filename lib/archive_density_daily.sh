@@ -1,16 +1,17 @@
 #!/bin/bash
-# Weekly refresh of the Earth Observation Archive Density page (html/archive_density.html). Cron on forest202:
+# Daily refresh of the Earth Observation Archive Density page (html/archive_density.html). Cron on forest202, started at
+# 3 am right after the first look (one line, so the two never search the same vendor APIs at once):
 #
-#   0 8 * * 0 /home/pmontesa/code/csda_summaries/lib/archive_density_weekly.sh      # Sundays 8 am, after the 3 am first look
+#   0 3 * * * /home/pmontesa/code/csda_summaries/lib/first_look_daily.sh; /home/pmontesa/code/csda_summaries/lib/archive_density_daily.sh
 #
 # 1. Fetch:   every constellation in archive_density.VENDORS searches its last 3 months again (new and late acquisitions),
 #             all side by side. SuperDove (and Dove-R / Dove-Classic, until counted) then recount their days; Landsat,
 #             Sentinel-2 and SuperDove their satellites.
 #             A month whose search fails keeps its previous counts; a vendor that fails keeps all of them.
 # 2. Build:   the page, and its data files in the data repository (lib/data_repo.py).
-# 3. Publish: push the data repository, then commit and push the page alone ("Archive density: weekly refresh <date>").
+# 3. Publish: push the data repository, then commit and push the page alone ("Archive density: daily refresh <date>").
 #
-# By hand: lib/archive_density_weekly.sh [--no-push]   (--no-push: fetch and build only)
+# By hand: lib/archive_density_daily.sh [--no-push]   (--no-push: fetch and build only)
 # One run at a time. Logs: $STORE/logs/<date>/ (run.log, then one per step), kept 90 days.
 set -u
 STORE=${ARCHIVE_DENSITY_STORE:-/explore/nobackup/people/pmontesa/multistac/global_analysis/monthly_fp}
@@ -41,7 +42,7 @@ wait
 step build || exit 1
 [ "${1:-}" = --no-push ] && { say "built, not pushed (--no-push)"; exit 0; }
 
-msg="Archive density: weekly refresh $(date +%F)"
+msg="Archive density: daily refresh $(date +%F)"
 "$PYTHON" -c "import data_repo; data_repo.push('$msg')" >> "$LOGS/run.log" 2>&1 || { say "FAILED: data repository push"; exit 1; }
 git -C "$REPO" commit -q -m "$msg" -- html/archive_density.html && git -C "$REPO" push -q origin HEAD:master \
     && say "published" || say "FAILED: page commit or push (data repository is pushed)"

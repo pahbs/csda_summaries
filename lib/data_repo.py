@@ -11,6 +11,7 @@ Builders write into a working copy of that repository (DATA_REPO); after a refre
 """
 from __future__ import annotations
 
+import fcntl
 import os
 import subprocess
 import sys
@@ -60,7 +61,18 @@ def init() -> None:
 
 
 def push(message: str = "Page data") -> None:
-    """Replace the published data with what is in the working copy: one commit, force-pushed."""
+    """Replace the published data with what is in the working copy: one commit, force-pushed. Pages refreshed at the same
+    time (first look, density, reference reflectance) take turns: a push waits for one already under way."""
+    lock = open(DATA_REPO.parent / ".csda_summaries_data.lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    try:
+        _push(message)
+    finally:
+        fcntl.flock(lock, fcntl.LOCK_UN)
+        lock.close()
+
+
+def _push(message: str) -> None:
     init()
     _git("checkout", "-q", "--orphan", "publish")
     _git("add", "-A")

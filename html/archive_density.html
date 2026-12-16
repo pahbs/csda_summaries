@@ -169,6 +169,7 @@ canvas { display: block; width: 100%; height: auto; border-radius: 8px; backgrou
 .tile .k { font-size: 12.5px; line-height: 1.35; }
 /* "Last updated": a neutral ink pill (no affiliation hue); the age is added when it is over a day, and flagged past a week */
 .updated { display: inline-block; padding: 1px 9px; border-radius: 9999px; background: var(--ink); color: var(--surface); font-weight: 600; font-size: 11.5px; white-space: nowrap; }
+.cadence { color: var(--ink-2); font-size: 12px; margin-left: 4px; }
 .updated.stale { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
 /* contributors: a quiet table under the title, each name in a pill tinted with the page's series color */
 .people { margin: 14px 0 0; width: 100%; max-width: 980px; border: 1px solid var(--grid); border-radius: 10px; border-collapse: separate;
@@ -249,7 +250,7 @@ canvas { display: block; width: 100%; height: auto; border-radius: 8px; backgrou
       <td>CSDA Multispectral Optical SME Group Lead</td><td><a href="mailto:paul.m.montesano@nasa.gov">paul.m.montesano@nasa.gov</a></td></tr>
   </tbody>
 </table>
-<p class="note" style="margin:8px 0 0"><span id="updated"></span></p>
+<p class="note" style="margin:8px 0 0"><span id="updated"></span> <span class="cadence">refreshed daily, starting 3 am ET</span></p>
 <div class="tabs" id="tabs" role="tablist"></div>
 <div class="card" id="pending" style="margin-top:18px"></div>
 <div class="filters controls">
