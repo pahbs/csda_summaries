@@ -44,6 +44,7 @@ step networks $PY12 -u rcn_pipeline.py networks
 if step search $PY12 -u rcn_pipeline.py search; then
     step extract $PY12 -u rcn_pipeline.py extract 8
     step extract_toa $PY12 -u rcn_pipeline.py extract_toa 8
+    step hyper_extract $PY12 -u rcn_hyper.py extract 8
 fi
 step public_search $PY12 -u rcn_public.py search 30 && step public_extract $PY12 -u rcn_public.py extract 16
 step compare $PY12 -u rcn_pipeline.py compare || { say "not published"; exit 1; }
