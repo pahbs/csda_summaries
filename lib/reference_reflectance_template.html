@@ -57,6 +57,7 @@ code { font-size: .92em; }
 .filters label, .filters .field { font-size: 14px; color: var(--ink-2); display: flex; flex-direction: column; gap: 3px; }
 .filters .wide { flex-basis: 100%; }
 .filters.bandbar { position: static; margin-top: 0; }
+#spec-note { margin: 6px 0 0; }
 .multi { position: relative; }
 .multi-btn { font: inherit; font-size: 13px; padding: 3px 26px 3px 8px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink);
   cursor: pointer; text-align: left; min-width: 190px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; position: relative; }
@@ -201,7 +202,7 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
 </div>
 
 <div class="filters bandbar">
-  <div class="field wide"><span id="l-band">Band <span class="l-note">· each band's spectral response for the scenes in view; pick a band below its curves</span></span><div class="bands" id="bands" role="radiogroup" aria-labelledby="l-band"></div></div>
+  <div class="field wide"><span id="l-band">Band <span class="l-note">· each band's spectral response for the scenes in view; pick a band below its curves</span></span><div class="bands" id="bands" role="radiogroup" aria-labelledby="l-band"></div><p class="note" id="spec-note" hidden></p></div>
 </div>
 
 <section class="finding">
@@ -264,7 +265,7 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
       <li>Satellite values: a square window around each site's reference point (RadCalNet site, HYPERNETS mast or AERONET-OC platform), its mean at the RadCalNet sites and its median at the mast and platform sites, read straight from CSDA's download links (only the window is read, stitched across image tiles where it falls on a seam). PlanetScope surface values come from ortho_analytic_8b_sr (SuperDove) or ortho_analytic_4b_sr (earlier Doves); its top-of-atmosphere values come from the matching ortho_analytic_8b or _4b radiance multiplied by each band's reflectanceCoefficient in the scene's XML metadata. Satellogic uses its analytic surface reflectance. Airbus multispectral ORT_RFL products are top-of-atmosphere reflectance and ORT_SR surface reflectance, both stored ×10,000. WorldView-2, WorldView-3 and GeoEye-1 come from CSDA's Maxar archive in NASA CMR (L1B multispectral NITF, to September 2024): only the site window is read, located with the image's RPC model at the site's height, and counts become top-of-atmosphere reflectance with Maxar's 2018 gains and offsets, Thuillier 2003 band solar irradiance (as in EVHR) and each image's absCalFactor and effectiveBandwidth. They are compared at the RadCalNet sites only, the one network with a top-of-atmosphere reference. Legion M2AS counts become radiance with the IMD's absCalFactor and effectiveBandwidth, then top-of-atmosphere reflectance with solar irradiance from the ASTM G-173 spectrum weighted by each Legion satellite's response; Vantor publishes no gain or offset adjustment for Legion, so none is applied. One Legion scene (LG04, Railroad Valley, 27 Oct 2026) is Vantor's atmospherically compensated ACOMP product, whose file gives no calibration or reflectance scale; it is left out. Window sizes at the RadCalNet sites: Railroad Valley 1 km, Baotou sand and Golmud 300 m, La Crau, Gobabeb and Sioux Falls 60 m. Baotou's artificial targets are left out: they are smaller than a useful window.</li>
       <li>Matching: each scene takes the site's reference record nearest its overpass if that is within 15 minutes, and otherwise gets no match. RadCalNet and HYPERNETS record about every 30 minutes and AERONET-OC about every 15 minutes, but only in their measuring hours and, for the mast and platform sites, when their quality checks pass. The reference spectrum is then averaged over each band with that sensor's spectral response times solar irradiance (ASTM G-173) (SuperDove, Dove-R and Dove Classic each their own, at both levels; Satellogic by satellite). Where no response curve exists, a Gaussian of the band's nominal center and width stands in.</li>
       <li>Landsat 8 and 9, Sentinel-2A, 2B and 2C (public benchmarks): each mission's own surface reflectance, Landsat Collection 2 Level-2 (USGS, read from Microsoft Planetary Computer) and Sentinel-2 L2A (ESA's Sen2Cor, read from Element84 Earth Search, sentinel-2-c1-l2a), in the same windows with the same statistic and 15-minute match, and each satellite's own spectral response (OLI, OLI-2, MSI on 2A, 2B and 2C). Sentinel-2's NIR is band 8. Only overpasses with a reference record within 15 minutes are read, from April 2013 (Landsat 8) and June 2015 (Sentinel-2A).</li>
-      <li>DESIS and Pixxel Firefly (hyperspectral): each band class (blue, red, NIR and so on) is the mean of the sensor's bands centered inside it, at least two, and the reference is weighted band by band the same way, from each band's center and width in the scene's own header (bell-shaped responses, since only centers and widths are published), so the comparison does not depend on another sensor's response. DESIS: surface reflectance (L2A, 30 m, 235 bands 401 to 1000 nm), 2018 to 2024. Pixxel: mostly top of atmosphere (L1C; a few L2A surface scenes), 5 m; each product carries 45 of Firefly's 150 bands in one of a few rotating sets, so a scene may lack some classes. Only the newest processing version of each image is read.</li>
+      <li>DESIS and Pixxel Firefly (hyperspectral): each band class (blue, red, NIR and so on) is the mean of the sensor's bands centered inside it, at least two, and the reference is weighted band by band the same way, from each band's center and width in the scene's own header (bell-shaped responses, since only centers and widths are published), so the comparison does not depend on another sensor's response. The band picker draws each class as the mean of those bells, so it looks broad and flat-topped; the native bands are on the Vendor Specs Spectral Response tab. DESIS: surface reflectance (L2A, 30 m, 235 bands about 3 nm wide, 401 to 1000 nm; a few products have bands binned to about 5 or 10 nm, so their classes average fewer bands), 2018 to 2024. Pixxel: mostly top of atmosphere (L1C; a few L2A surface scenes), 5 m; each product carries 45 of Firefly's 150 bands in one of a few rotating sets, so a scene may lack some classes. Only the newest processing version of each image is read.</li>
       <li>Clear sky: PlanetScope's usable-data mask (UDM2 clear band) over the window; Landsat's QA_PIXEL (clear, no cloud shadow) and Sentinel-2's scene classification (vegetation, not vegetated or water), whose windows under half clear are not read; DESIS's quality layer (no shadow, haze or cloud flag); Pixxel has no cloud mask (its classification layer only outlines the image), so for it, as for every other sensor without a cloud mask over the window, a scene counts as clear when the catalog's cloud cover for the whole scene is under 5% (a scene-wide figure: a cloud over the site can slip through). At Railroad Valley, Sen2Cor classifies most of the bright playa as cloud on clear days, so few Sentinel-2 scenes there pass.</li>
       <li>Airbus surface reflectance is in CSDA for only a few Pléiades Neo scenes; most Airbus and all Legion values are top of atmosphere, so pick that under Reflectance to see them. PlanetScope appears at both levels, split by generation (SuperDove, Dove-R, Dove Classic, from Planet's instrument field), and its top-of-atmosphere scenes use the clear-sky mask from the same scene's surface product.</li>
       <li>Viewing angle: RadCalNet's reference is nadir and HYPERNETS' is 20 to 30° from nadir, while satellites view at their own angles, so some of the difference is the surface's angular response, not calibration.</li>
@@ -499,11 +500,22 @@ function curvePts(set, b) {
   return c.slice(1).map((y, j) => [x0 + (c[0] + j) * dx, y]);
 }
 function drawSpectrum(v) {
-  const el = $('bands');
+  const el = $('bands'), note = $('spec-note');
+  note.hidden = true;
   if (!v.bands.length) { el.textContent = 'No bands here'; return; }
   // curve sets in view, with the constellation and number of scenes behind each
   const sets = d3.rollups(v.inGroup, (rs) => ({n: rs.length, constellation: rs[0].constellation}), (r) => r.rsr || STAND)
     .sort((a, b) => colorIdx(a[1].constellation) - colorIdx(b[1].constellation) || d3.ascending(a[0], b[0]));
+  // hyperspectral sensors (DESIS, Firefly) have no blue or red band of their own: each class is the mean of their narrow bands
+  const NB = RSR.nbands || {}, hyp = sets.map(([s]) => s).filter((s) => NB[s]);
+  if (hyp.length) {
+    const names = hyp.join(' and ');
+    note.innerHTML = `${esc(names)} ${hyp.length > 1 ? 'are' : 'is'} hyperspectral, with no band of ${hyp.length > 1 ? 'their' : 'its'} own called blue, red and so on. ` +
+      `${hyp.length > 1 ? 'Their' : 'Its'} curves here are band classes: each is the mean of the sensor's own narrow bands centered inside the class ` +
+      `(point at a class for how many), so it looks broad and flat-topped. The native bands are on the ` +
+      `<a href="vendor_specs.html#spectral">Vendor Specs Spectral Response tab</a>.`;
+    note.hidden = false;
+  }
   const curves = [];
   for (const b of v.bands) {
     const has = new Set(v.inGroup.filter((r) => r.sat[b] != null).map((r) => r.rsr || STAND));
@@ -545,11 +557,13 @@ function drawSpectrum(v) {
   g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', CH + 0.5).attr('y2', CH + 0.5).attr('stroke', 'var(--axis)');
   const tipFor = (b) => {
     const cls = classes.find((c) => c.band === b);
-    const byC = d3.rollups(cls.curves, (cs) => ({n: d3.sum(cs, (c) => c.n), cs: d3.extent(cs, (c) => c.center), sets: cs.length, stand: cs.some((c) => c.set === STAND)}), (c) => c.constellation);
+    const byC = d3.rollups(cls.curves, (cs) => ({n: d3.sum(cs, (c) => c.n), cs: d3.extent(cs, (c) => c.center), sets: cs.length, stand: cs.some((c) => c.set === STAND),
+      nb: cs.map((c) => (NB[c.set] || {})[b === 'green_i' && !(NB[c.set] || {}).green_i ? 'green' : b]).find((x) => x)}), (c) => c.constellation);
     return `<b>${esc(LABEL[b])}</b> · half-peak span ${cls.lo}–${cls.hi} nm` + byC.map(([con, o]) =>
       `<br><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${colorOf(con)};margin-right:5px"></i>${esc(con)}: ` +
       `${o.cs[0] == null ? '' : o.cs[0] === o.cs[1] ? o.cs[0] + ' nm' : o.cs[0] + '–' + o.cs[1] + ' nm'}` +
-      `<span class="m"> · ${o.sets > 1 ? o.sets + ' curves · ' : ''}${d3.format(',d')(o.n)} scenes${o.stand ? ' · dashed: stand-in, no RSR on file' : ''}</span>`).join('');
+      `<span class="m"> · ${o.nb ? `mean of ${o.nb[0] === o.nb[1] ? o.nb[0] : o.nb[0] + '–' + o.nb[1]} of its own bands · ` : ''}` +
+      `${o.sets > 1 ? o.sets + ' curves · ' : ''}${d3.format(',d')(o.n)} scenes${o.stand ? ' · dashed: stand-in, no RSR on file' : ''}</span>`).join('');
   };
   let hotBand = null;
   const hot = (b) => {
