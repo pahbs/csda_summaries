@@ -71,7 +71,9 @@ code { font-size: .92em; }
 .multi-list input[type=checkbox] { margin: 0; flex: 0 0 auto; width: auto; }
 .multi-list i { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 auto; }
 .multi-list .n { margin-left: auto; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.multi-list .none { color: var(--ink-3); padding: 4px; }   /* the band picker: below the By band card, not pinned */
+.multi-list .none { color: var(--ink-3); padding: 4px; }
+.multi-list .other-h { margin: 6px 4px 2px; padding-top: 6px; border-top: 1px solid var(--grid); font-size: 12px; color: var(--ink-3); }
+.multi-list label.other span:not(.n) { color: var(--ink-2); }   /* the band picker: below the By band card, not pinned */
 select { font: inherit; font-size: 13px; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); }
 button.action { font: inherit; font-size: 12.5px; padding: 2px 10px; border-radius: 6px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); cursor: pointer; }
 .bands { min-height: 26px; color: var(--ink-3); }
@@ -118,6 +120,12 @@ button.action:focus-visible, select:focus-visible { outline: 2px solid var(--ink
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
 .cols .card { margin-bottom: 0; }
 @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } .take-row { align-items: flex-start; } }
+.card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 6px 12px; }
+.cpills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-left: auto; }
+.cpill { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px 1px 7px; border-radius: 999px; font-size: 12px; line-height: 1.6;
+  white-space: nowrap; background: color-mix(in srgb, var(--c) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent); }
+.cpill i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: 0 0 auto; }
+.cpill b { font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .subtitle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: 14px; }
 .pill { display: inline-block; padding: 1px 10px; border-radius: 999px; line-height: 1.5; }
 .pill.site { background: color-mix(in srgb, currentColor 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent); }
@@ -186,7 +194,7 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
 </div>
 
 <div class="card" id="card-band">
-  <h2>By band</h2>
+  <div class="card-head"><h2>By band</h2><div class="cpills" id="p-band" aria-label="Constellations in these box plots"></div></div>
   <div class="subtitle" id="t-band"></div>
   <p class="note">Difference in every band at this site, for the constellations chosen, as box plots: the box holds the middle 50% of scenes (25th to 75th percentile), the line in it is the median and the whiskers reach the 10th and 90th percentiles. Gray shading marks ±5% and ±10% (percent view).</p>
   <div class="chart" id="ch-band"></div>
@@ -257,7 +265,7 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
       <li>Matching: each scene takes the site's reference record nearest its overpass if that is within 15 minutes, and otherwise gets no match. RadCalNet and HYPERNETS record about every 30 minutes and AERONET-OC about every 15 minutes, but only in their measuring hours and, for the mast and platform sites, when their quality checks pass. The reference spectrum is then averaged over each band with that sensor's spectral response times solar irradiance (ASTM G-173) (SuperDove, Dove-R and Dove Classic each their own, at both levels; Satellogic by satellite). Where no response curve exists, a Gaussian of the band's nominal center and width stands in.</li>
       <li>Landsat 8 and 9, Sentinel-2A, 2B and 2C (public benchmarks): each mission's own surface reflectance, Landsat Collection 2 Level-2 (USGS, read from Microsoft Planetary Computer) and Sentinel-2 L2A (ESA's Sen2Cor, read from Element84 Earth Search, sentinel-2-c1-l2a), in the same windows with the same statistic and 15-minute match, and each satellite's own spectral response (OLI, OLI-2, MSI on 2A, 2B and 2C). Sentinel-2's NIR is band 8. Only overpasses with a reference record within 15 minutes are read, from April 2013 (Landsat 8) and June 2015 (Sentinel-2A).</li>
       <li>DESIS and Pixxel Firefly (hyperspectral): each band class (blue, red, NIR and so on) is the mean of the sensor's bands centered inside it, at least two, and the reference is weighted band by band the same way, from each band's center and width in the scene's own header (bell-shaped responses, since only centers and widths are published), so the comparison does not depend on another sensor's response. DESIS: surface reflectance (L2A, 30 m, 235 bands 401 to 1000 nm), 2018 to 2024. Pixxel: mostly top of atmosphere (L1C; a few L2A surface scenes), 5 m; each product carries 45 of Firefly's 150 bands in one of a few rotating sets, so a scene may lack some classes. Only the newest processing version of each image is read.</li>
-      <li>Clear sky: PlanetScope's usable-data mask (UDM2 clear band) over the window; Landsat's QA_PIXEL (clear, no cloud shadow) and Sentinel-2's scene classification (vegetation, not vegetated or water), whose windows under half clear are not read; DESIS's quality layer (no shadow, haze or cloud flag); Pixxel has no cloud mask (its classification layer only outlines the image), so, as for the other sensors without one, only a catalog cloud cover of 0 counts as clear. At Railroad Valley, Sen2Cor classifies most of the bright playa as cloud on clear days, so few Sentinel-2 scenes there pass.</li>
+      <li>Clear sky: PlanetScope's usable-data mask (UDM2 clear band) over the window; Landsat's QA_PIXEL (clear, no cloud shadow) and Sentinel-2's scene classification (vegetation, not vegetated or water), whose windows under half clear are not read; DESIS's quality layer (no shadow, haze or cloud flag); Pixxel has no cloud mask (its classification layer only outlines the image), so for it, as for every other sensor without a cloud mask over the window, a scene counts as clear when the catalog's cloud cover for the whole scene is under 5% (a scene-wide figure: a cloud over the site can slip through). At Railroad Valley, Sen2Cor classifies most of the bright playa as cloud on clear days, so few Sentinel-2 scenes there pass.</li>
       <li>Airbus surface reflectance is in CSDA for only a few Pléiades Neo scenes; most Airbus and all Legion values are top of atmosphere, so pick that under Reflectance to see them. PlanetScope appears at both levels, split by generation (SuperDove, Dove-R, Dove Classic, from Planet's instrument field), and its top-of-atmosphere scenes use the clear-sky mask from the same scene's surface product.</li>
       <li>Viewing angle: RadCalNet's reference is nadir and HYPERNETS' is 20 to 30° from nadir, while satellites view at their own angles, so some of the difference is the surface's angular response, not calibration.</li>
     </ul>
@@ -283,8 +291,8 @@ const RSR_CENTER = DATA.rsr_center || {};
 // one color per constellation everywhere, fixed whatever the site (the archive tools' series colors first)
 // PlanetScope by generation (Planet's instrument field: PSB.SD SuperDove, PS2.SD Dove-R, PS2 Dove Classic), each with its own response
 const ORDER = ['SuperDove', 'Legion', 'WorldView-2', 'WorldView-3', 'GeoEye-1', 'Pleiades Neo', 'Pleiades', 'SPOT', 'Aleph-1', 'Dove-R', 'RapidEye', 'Dove Classic', 'DESIS', 'Firefly', 'BlackSky', 'SkySat', 'Sentinel-2'];
-const PAL = {light: ['#2a78d6', '#eb6834', '#1b9aaa', '#7a4fb8', '#c4469a', '#d99a2b', '#a8415b', '#52b788', '#8a6a3b', '#7d8f2a', '#6f6e69', '#2f4b7c', '#5c3d2e'],
-             dark: ['#3987e5', '#d95926', '#49b2c2', '#a58be8', '#e07bbf', '#f1b454', '#c05c73', '#72d0a2', '#b8956a', '#a7bb52', '#a3a297', '#7b9ad1', '#a57c66']};
+const PAL = {light: ['#2a78d6', '#eb6834', '#1b9aaa', '#7a4fb8', '#c4469a', '#d99a2b', '#a8415b', '#52b788', '#8a6a3b', '#7d8f2a', '#6f6e69', '#2f4b7c', '#5c3d2e', '#d62828', '#3fb6e0', '#9bc53d'],   // ... DESIS, Firefly, BlackSky, SkySat
+             dark: ['#3987e5', '#d95926', '#49b2c2', '#a58be8', '#e07bbf', '#f1b454', '#c05c73', '#72d0a2', '#b8956a', '#a7bb52', '#a3a297', '#7b9ad1', '#a57c66', '#f06060', '#6fd0f2', '#b5dc62']};
 // the public benchmarks in neutral ink, apart from the commercial constellations' colors
 const FIXED = {Landsat: {light: '#2b2b29', dark: '#e6e5df'}, 'Sentinel-2': {light: '#8f8e86', dark: '#8d8c84'}};
 function colorOf(name) {
@@ -350,11 +358,15 @@ function load(site) {
 // ---------------------------------------------------------------- derived views
 function diffOf(sat, ref) { return ref == null || sat == null ? null : isAbs() ? sat - ref : (ref ? (sat - ref) / ref * 100 : null); }
 const q = (a, p) => d3.quantileSorted(a, p);
-function clearOK(r, minClear) { return r.clear != null ? r.clear >= minClear : (minClear === 0 || r.cloud === 0); }
+const NOMASK_CLOUD = 5;   // scenes with no cloud mask pass the clear-sky filter when the catalog's cloud cover is under 5%
+function clearOK(r, minClear) { return r.clear != null ? r.clear >= minClear : (minClear === 0 || (r.cloud != null && r.cloud < NOMASK_CLOUD)); }
 function views(site) {
   const minClear = Number(state.minclear), lv = state.level, g = picked(), b = state.band, from = state.from, to = state.to;
   const inLevel = site.rows.filter((r) => r.level === lv);
   const groups = Array.from(new Set(inLevel.map((r) => r.constellation))).sort((x, y) => colorIdx(x) - colorIdx(y));
+  // constellations with scenes here only at the other level: listed in the picker, and picking one switches the level
+  const otherOnly = d3.rollups(site.rows.filter((r) => r.level !== lv && !groups.includes(r.constellation)), (rs) => rs.length, (r) => r.constellation)
+    .sort((x, y) => colorIdx(x[0]) - colorIdx(y[0]));
   const inGroup = inLevel.filter((r) => !g.length || g.includes(r.constellation));
   const bands = BANDS.filter((k) => inGroup.some((r) => r.sat[k] != null));
   const kept = inGroup.filter((r) => clearOK(r, minClear) && (!from || r.date.slice(0, 10) >= from) && (!to || r.date.slice(0, 10) <= to));
@@ -371,7 +383,10 @@ function views(site) {
     return x.length ? {band: k, n: x.length, median: q(x, 0.5), q1: q(x, 0.25), q3: q(x, 0.75), p10: q(x, 0.1), p90: q(x, 0.9)} : null;
   }).filter(Boolean);
   const daily = site.daily.filter((r) => r[(lv === 'S' ? 'ref_' : 'toa_') + b] != null && (!from || r.date >= from) && (!to || r.date <= to));
-  return {inLevel, inGroup, groups, bands, sel, matched: m, summary, bySensor, byBand, daily};
+  // the constellations behind the By band box plots: scenes with a difference in at least one band
+  const bandCons = d3.rollups(kept.filter((r) => BANDS.some((k) => r.sat[k] != null && r.ref[k] != null && diffOf(r.sat[k], r.ref[k]) != null)),
+    (rs) => rs.length, (r) => r.constellation).sort((x, y) => colorIdx(x[0]) - colorIdx(y[0]));
+  return {inLevel, inGroup, groups, otherOnly, bands, sel, matched: m, summary, bySensor, byBand, bandCons, daily};
 }
 const colorIdx = (c) => { const i = ORDER.indexOf(c); return i < 0 ? 99 : i; };
 
@@ -429,10 +444,12 @@ find.addEventListener('input', () => listGroups());
 find.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const first = $('f-group-list').querySelector('input'); if (first) { first.checked = !first.checked; first.dispatchEvent(new Event('change')); } } });
 $('f-group-all').addEventListener('click', () => setState({group: ''}));
 const togglePick = (name, on) => { const p = new Set(picked()); on ? p.add(name) : p.delete(name); setState({group: lastGroups.filter((x) => p.has(x)).join('|')}); };
-let lastGroups = [], lastCounts = new Map();
+let lastGroups = [], lastCounts = new Map(), lastOther = [];
+const LEVEL_ONLY = {S: 'Top of atmosphere only', T: 'Surface only'};
 function listGroups() {
   const term = find.value.trim().toLowerCase(), p = new Set(picked());
   const shown = lastGroups.filter((x) => !term || x.toLowerCase().includes(term));
+  const other = lastOther.filter(([x]) => !term || x.toLowerCase().includes(term));
   $('f-group-count').textContent = p.size ? `${p.size} of ${lastGroups.length} checked` : `All ${lastGroups.length} shown`;
   $('f-group-list').replaceChildren(...(shown.length ? shown.map((x, i) => {
     const lab = document.createElement('label'); if (term && i === 0) lab.className = 'hi';
@@ -441,7 +458,19 @@ function listGroups() {
     const sw = document.createElement('i'); sw.style.background = colorOf(x);
     lab.append(cb, sw, Object.assign(document.createElement('span'), {textContent: x}), Object.assign(document.createElement('span'), {className: 'n', textContent: d3.format(',d')(lastCounts.get(x) || 0)}));
     return lab;
-  }) : [Object.assign(document.createElement('div'), {className: 'none', textContent: 'No constellation matches'})]));
+  }) : other.length ? [] : [Object.assign(document.createElement('div'), {className: 'none', textContent: 'No constellation matches'})]));
+  if (other.length) {   // picking one of these switches Reflectance to the level it has
+    const to = state.level === 'S' ? 'T' : 'S';
+    $('f-group-list').append(Object.assign(document.createElement('div'), {className: 'other-h', textContent: `${LEVEL_ONLY[state.level]}: picking one switches Reflectance`}),
+      ...other.map(([x, n], i) => {
+        const lab = document.createElement('label'); lab.className = 'other' + (term && !shown.length && i === 0 ? ' hi' : '');
+        const cb = Object.assign(document.createElement('input'), {type: 'checkbox', checked: false});
+        cb.addEventListener('change', () => setState({level: to, group: x}));
+        const sw = document.createElement('i'); sw.style.background = colorOf(x);
+        lab.append(cb, sw, Object.assign(document.createElement('span'), {textContent: x}), Object.assign(document.createElement('span'), {className: 'n', textContent: d3.format(',d')(n)}));
+        return lab;
+      }));
+  }
 }
 $('f-level').addEventListener('change', (e) => setState({level: e.target.value}));
 $('f-clear').addEventListener('change', (e) => setState({minclear: e.target.value}));
@@ -450,7 +479,7 @@ $('range-reset').addEventListener('click', () => setState({from: '', to: ''}));
 
 function drawControls(v) {
   $('f-site').value = state.site; $('f-level').value = state.level; $('f-clear').value = state.minclear; $('f-metric').value = state.metric;
-  lastGroups = v.groups; lastCounts = d3.rollup(v.inLevel, (rs) => rs.length, (r) => r.constellation);
+  lastGroups = v.groups; lastOther = v.otherOnly; lastCounts = d3.rollup(v.inLevel, (rs) => rs.length, (r) => r.constellation);
   btn.textContent = pickedText('All constellations'); btn.title = picked().join(', ') || 'All constellations';
   if (!pop.hidden) listGroups();
   drawSpectrum(v);
@@ -780,6 +809,12 @@ function drawSat(v) {
 }
 function drawBand(v) {
   subtitle($('t-band'), '{level} difference by band', v, false);
+  $('p-band').replaceChildren(...v.bandCons.map(([c, n]) => {
+    const e = document.createElement('span'); e.className = 'cpill'; e.style.setProperty('--c', colorOf(c));
+    e.title = `${c}: ${n} scene${n === 1 ? '' : 's'} in these box plots`;
+    e.append(document.createElement('i'), c + ' ', Object.assign(document.createElement('b'), {textContent: n}));
+    return e;
+  }));
   rangeChart($('ch-band'), v.byBand, (r) => r.band, (r) => LABEL[r.band], (r) => BAND_COLOR[r.band], 26, 84,
     (r) => `<b>${esc(LABEL[r.band])}</b><br>median <b>${dfmt(r.median)}</b><br>${spread(r)}<br><span class="m">${r.n} scenes</span>`, null, [-25, 25]);
 }

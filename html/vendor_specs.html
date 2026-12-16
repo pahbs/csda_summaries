@@ -257,7 +257,8 @@ table.ox-res { border-collapse: collapse; font-size: 12.5px; margin: 10px 0 2px;
     <h2 id="h-rsr">Relative spectral response curves: visible to shortwave infrared</h2>
     <div class="note">One panel per constellation on a shared wavelength axis; each line is one band of one sensor, colored by band. Hover a curve for its
       sensor, band and response. Click a band in the key to hide or show it. To compare a few, list them in <i>Find</i>, separated by commas.
-      Panels marked <i>modeled</i> are hyperspectral bands drawn as Gaussians from the vendor's band centers and FWHM, not measured responses.</div>
+      Panels marked <i>modeled</i> are hyperspectral bands drawn as Gaussians from the vendor's band centers and FWHM, not measured responses.
+      Every constellation with curves is shown whatever the Current / All choice, so retired ones (DESIS, Landsat 5 and 7, Hyperion and others) stay in view.</div>
     <div class="filters" style="position:static;border:0;padding:8px 0">
       <label>Wavelength <span id="rs-range"></span></label>
       <label>Response axis <span id="rs-floor"></span></label>
@@ -837,10 +838,12 @@ const RS_VIEWS = {
         left: (np, nt, n) => `${np} of ${nt} constellations with curves, ${n} curves, from ${D.rsr.source}. Thermal bands are in the thermal infrared chart below.`},
   tir: {id: 'rst', svg: 'rst', st: RT, colors: RS_TIR, ranges: RS_TRANGES, u: RS_UM, tick: v => fmt(v / 1000), list: () => D.rsr.thermal || [],
         left: (np, nt, n) => `${np} of ${nt} constellations with thermal curves, ${n} curves, from ${D.rsr.source}.`}};
-// A panel follows the dashboard's filters through its constellation groups; Find also matches its own name and sensors
+// A panel follows the dashboard's filters through its constellation groups, except Current / All: retired constellations'
+// curves stay in view; Find also matches its own name and sensors
+const inScopeRs = g => S.sectors.has(g.sector) && (S.strategies.size === 2 || S.strategies.has(acq(g)));
 function rsShown(p, G) {
   const groups = D.groups.filter(g => p.groups.includes(g.group));
-  return groups.some(g => G.includes(g)) || (terms().length > 0 && groups.some(inScope) && found(`${p.name} ${p.sensor_names}`));
+  return groups.some(g => G.includes(g)) || (terms().length > 0 && groups.some(inScopeRs) && found(`${p.name} ${p.sensor_names}`));
 }
 // Response of a curve at wavelength v; null outside it
 function rsAt(c, v) {
@@ -850,7 +853,8 @@ function rsAt(c, v) {
 }
 function drawRsr() {
   if (!D.rsr) return;
-  const G = shown(); RS.on = new Set(D.rsr.panels.flatMap((p, i) => rsShown(p, G) ? [i] : []));
+  const G = D.groups.filter(g => inScopeRs(g) && found([g.group, g.affiliation, g.sensors, g.constellation].join(' ')));
+  RS.on = new Set(D.rsr.panels.flatMap((p, i) => rsShown(p, G) ? [i] : []));
   drawRs(RS_VIEWS.opt); drawRs(RS_VIEWS.tir);
 }
 // One chart (visible-SWIR or thermal): a panel per constellation that has curves in the view's list
