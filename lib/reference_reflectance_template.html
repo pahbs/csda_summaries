@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reference Site Reflectance Check</title>
-<meta name="description" content="CSDA commercial satellite reflectance against instrumented reference sites (RadCalNet, HYPERNETS, AERONET-OC), scene by scene">
+<meta name="description" content="Satellite reflectance against instrumented reference sites (RadCalNet, HYPERNETS, AERONET-OC), scene by scene">
 <meta property="og:title" content="Reference Site Reflectance Check">
-<meta property="og:description" content="CSDA commercial satellite reflectance against instrumented reference sites, scene by scene">
+<meta property="og:description" content="Satellite reflectance against instrumented reference sites, scene by scene">
 <style>
 /* the archive tools' look (archive_density_template.html): tokens, type and cards */
 .viz-root {
@@ -159,7 +159,7 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
 <body>
 <div class="viz-root"><div class="wrap">
 <h1>Reference Site Reflectance Check</h1>
-<p class="sub">CSDA commercial satellite reflectance against instrumented reference sites (RadCalNet, HYPERNETS, AERONET-OC), scene by scene</p>
+<p class="sub">Satellite reflectance against instrumented reference sites (RadCalNet, HYPERNETS, AERONET-OC), scene by scene, with Landsat 8/9 and Sentinel-2 for comparison</p>
 <table class="people" aria-label="Contributors">
   <thead><tr><th scope="col">Contributor</th><th scope="col">Affiliation</th><th scope="col">Role</th><th scope="col">Contact</th></tr></thead>
   <tbody>
@@ -235,7 +235,7 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
 <div class="card">
   <h2>Catalog</h2>
   <div class="subtitle" id="t-cat"></div>
-  <p class="note">Every optical item in CSDA's holdings whose footprint covers the whole site window, by year and constellation, in the same colors as the scenes above. PlanetScope, Satellogic, Airbus multispectral (Pléiades, Pléiades Neo, SPOT), Legion multispectral and, at the RadCalNet sites, WorldView-2, WorldView-3 and GeoEye-1 from CSDA's Maxar archive in CMR have been read; the others (DESIS, Pixxel, BlackSky, RapidEye) are listed but not yet measured.</p>
+  <p class="note">Every optical item in CSDA's holdings whose footprint covers the whole site window, by year and constellation, in the same colors as the scenes above. PlanetScope, Satellogic, Airbus multispectral (Pléiades, Pléiades Neo, SPOT), Legion multispectral and, at the RadCalNet sites, WorldView-2, WorldView-3 and GeoEye-1 from CSDA's Maxar archive in CMR have been read; the others (DESIS, Pixxel, BlackSky, RapidEye) are listed but not yet measured. SkySat: CSDA holds a few scenes only at four AERONET-OC platforms, as at-sensor radiance with no surface reflectance, so none is compared. Landsat and Sentinel-2, compared above as public benchmarks, are not CSDA holdings and are not listed here.</p>
   <div class="legend" id="leg-cat"></div>
   <div class="chart" id="ch-cat"></div>
 </div>
@@ -255,7 +255,8 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
       <li>AERONET-OC water reference: NASA's Version 3 normalized water-leaving radiance (Lwn) from every AERONET-OC platform, Level 2.0 where available and Level 1.5 otherwise, as π × Lwn ÷ F0 with F0 from the ASTM G-173 extraterrestrial spectrum, joined linearly between the radiometer's wavelengths. Window: the median of a 120 m square around the platform. Surface reflectance only: these sites have no top-of-atmosphere reference.</li>
       <li>Satellite values: a square window around each site's reference point (RadCalNet site, HYPERNETS mast or AERONET-OC platform), its mean at the RadCalNet sites and its median at the mast and platform sites, read straight from CSDA's download links (only the window is read, stitched across image tiles where it falls on a seam). PlanetScope surface values come from ortho_analytic_8b_sr (SuperDove) or ortho_analytic_4b_sr (earlier Doves); its top-of-atmosphere values come from the matching ortho_analytic_8b or _4b radiance multiplied by each band's reflectanceCoefficient in the scene's XML metadata. Satellogic uses its analytic surface reflectance. Airbus multispectral ORT_RFL products are top-of-atmosphere reflectance and ORT_SR surface reflectance, both stored ×10,000. WorldView-2, WorldView-3 and GeoEye-1 come from CSDA's Maxar archive in NASA CMR (L1B multispectral NITF, to September 2024): only the site window is read, located with the image's RPC model at the site's height, and counts become top-of-atmosphere reflectance with Maxar's 2018 gains and offsets, Thuillier 2003 band solar irradiance (as in EVHR) and each image's absCalFactor and effectiveBandwidth. They are compared at the RadCalNet sites only, the one network with a top-of-atmosphere reference. Legion M2AS counts become radiance with the IMD's absCalFactor and effectiveBandwidth, then top-of-atmosphere reflectance with solar irradiance from the ASTM G-173 spectrum weighted by each Legion satellite's response; Vantor publishes no gain or offset adjustment for Legion, so none is applied. One Legion scene (LG04, Railroad Valley, 27 Oct 2026) is Vantor's atmospherically compensated ACOMP product, whose file gives no calibration or reflectance scale; it is left out. Window sizes at the RadCalNet sites: Railroad Valley 1 km, Baotou sand and Golmud 300 m, La Crau, Gobabeb and Sioux Falls 60 m. Baotou's artificial targets are left out: they are smaller than a useful window.</li>
       <li>Matching: each scene takes the site's reference record nearest its overpass if that is within 15 minutes, and otherwise gets no match. RadCalNet and HYPERNETS record about every 30 minutes and AERONET-OC about every 15 minutes, but only in their measuring hours and, for the mast and platform sites, when their quality checks pass. The reference spectrum is then averaged over each band with that sensor's spectral response times solar irradiance (ASTM G-173) (SuperDove, Dove-R and Dove Classic each their own, at both levels; Satellogic by satellite). Where no response curve exists, a Gaussian of the band's nominal center and width stands in.</li>
-      <li>Clear sky: PlanetScope's usable-data mask (UDM2 clear band) over the window; for other sensors, the catalog's cloud cover of 0 counts as clear.</li>
+      <li>Landsat 8 and 9, Sentinel-2A, 2B and 2C (public benchmarks): each mission's own surface reflectance, Landsat Collection 2 Level-2 (USGS, read from Microsoft Planetary Computer) and Sentinel-2 L2A (ESA's Sen2Cor, read from Element84 Earth Search, sentinel-2-c1-l2a), in the same windows with the same statistic and 15-minute match, and each satellite's own spectral response (OLI, OLI-2, MSI on 2A, 2B and 2C). Sentinel-2's NIR is band 8. Only overpasses with a reference record within 15 minutes are read, from April 2013 (Landsat 8) and June 2015 (Sentinel-2A).</li>
+      <li>Clear sky: PlanetScope's usable-data mask (UDM2 clear band) over the window; Landsat's QA_PIXEL (clear, no cloud shadow) and Sentinel-2's scene classification (vegetation, not vegetated or water), whose windows under half clear are not read; for other sensors, the catalog's cloud cover of 0 counts as clear. At Railroad Valley, Sen2Cor classifies most of the bright playa as cloud on clear days, so few Sentinel-2 scenes there pass.</li>
       <li>Airbus surface reflectance is in CSDA for only a few Pléiades Neo scenes; most Airbus and all Legion values are top of atmosphere, so pick that under Reflectance to see them. PlanetScope appears at both levels, split by generation (SuperDove, Dove-R, Dove Classic, from Planet's instrument field), and its top-of-atmosphere scenes use the clear-sky mask from the same scene's surface product.</li>
       <li>Viewing angle: RadCalNet's reference is nadir and HYPERNETS' is 20 to 30° from nadir, while satellites view at their own angles, so some of the difference is the surface's angular response, not calibration.</li>
     </ul>
@@ -283,7 +284,10 @@ const RSR_CENTER = DATA.rsr_center || {};
 const ORDER = ['SuperDove', 'Legion', 'WorldView-2', 'WorldView-3', 'GeoEye-1', 'Pleiades Neo', 'Pleiades', 'SPOT', 'Aleph-1', 'Dove-R', 'RapidEye', 'Dove Classic', 'DESIS', 'Firefly', 'BlackSky', 'SkySat', 'Sentinel-2'];
 const PAL = {light: ['#2a78d6', '#eb6834', '#1b9aaa', '#7a4fb8', '#c4469a', '#d99a2b', '#a8415b', '#52b788', '#8a6a3b', '#7d8f2a', '#6f6e69', '#2f4b7c', '#5c3d2e'],
              dark: ['#3987e5', '#d95926', '#49b2c2', '#a58be8', '#e07bbf', '#f1b454', '#c05c73', '#72d0a2', '#b8956a', '#a7bb52', '#a3a297', '#7b9ad1', '#a57c66']};
+// the public benchmarks in neutral ink, apart from the commercial constellations' colors
+const FIXED = {Landsat: {light: '#2b2b29', dark: '#e6e5df'}, 'Sentinel-2': {light: '#8f8e86', dark: '#8d8c84'}};
 function colorOf(name) {
+  if (FIXED[name]) return FIXED[name][dark() ? 'dark' : 'light'];
   let i = ORDER.indexOf(name);
   if (i < 0) { ORDER.push(name); i = ORDER.length - 1; }
   const p = PAL[dark() ? 'dark' : 'light'];
@@ -293,7 +297,7 @@ const SITES = Object.fromEntries(DATA.sites.map((s) => [s.site, s]));
 const SHORT = {RVUS: 'Railroad Valley', LCFR: 'La Crau', GONA: 'Gobabeb', BSCN: 'Baotou sand', GSCN: 'Golmud', ERUS: 'Sioux Falls (pending)'};
 const siteName = (c) => SHORT[c] || (SITES[c] ? SITES[c].name : c);
 const net = (c) => (SITES[c] ? SITES[c].network : 'RadCalNet').replace(' (pending)', '');
-const CAVEATS = {"caveat-erus": "Sioux Falls (USGS EROS) is instrumented but does not yet publish reflectance to RadCalNet, so its scenes show without a RadCalNet line and the difference charts stay empty until those files appear. Unlike the other sites it is a tall-grass field that changes through the season. Its point comes from the CSDA eval sites list until RadCalNet gives the tower's own coordinates.", "caveat-aoc": "AERONET-OC sites are water platforms. The reference is water-leaving reflectance, π × normalized water-leaving radiance (Lwn) ÷ the solar irradiance at the top of the atmosphere, at the radiometer's dozen or so wavelengths joined by straight lines between them, so a band that falls between them is approximate. A satellite's surface reflectance over water also holds sun and sky glint and light scattered from nearby land, so a positive difference is expected, largest in the red and near infrared where water is nearly black. The window is the median of a 120 m square, which keeps the platform and its shadow out. Each site's principal investigator asks to know how the data are used.", "caveat-hyp": "HYPERNETS masts measure surface reflectance at 20 to 30° from nadir in several directions; the reference is the mean of the views closest to nadir in each sequence. Forest and crop sites change through the season and with sun angle, so compare scenes close in date, and expect differences from the satellites' own viewing angles. Only quality-checked sequences from the public releases are used (to late 2025).", "caveat-rvus": "Railroad Valley's window is the full 1 km square. RadCalNet's playa measurement is nadir, while PlanetScope views up to about 5° off nadir; check the difference by satellite and over time before reading it as calibration."};
+const CAVEATS = {"caveat-erus": "Sioux Falls (USGS EROS) is instrumented but does not yet publish reflectance to RadCalNet, so its scenes show without a RadCalNet line and the difference charts stay empty until those files appear. Unlike the other sites it is a tall-grass field that changes through the season. Its point comes from the CSDA eval sites list until RadCalNet gives the tower's own coordinates.", "caveat-aoc": "AERONET-OC sites are water platforms. The reference is water-leaving reflectance, π × normalized water-leaving radiance (Lwn) ÷ the solar irradiance at the top of the atmosphere, at the radiometer's dozen or so wavelengths joined by straight lines between them, so a band that falls between them is approximate. A satellite's surface reflectance over water also holds sun and sky glint and light scattered from nearby land, so a positive difference is expected, largest in the red and near infrared where water is nearly black. Landsat's and Sentinel-2's products here are their land surface reflectance (LaSRC and Sen2Cor), not water products, so over water they miss by much more in relative terms (Landsat often reads low, sometimes below zero; Sentinel-2 high); the reflectance difference (not percent) is the fairer view. The window is the median of a 120 m square, which keeps the platform and its shadow out. Each site's principal investigator asks to know how the data are used.", "caveat-hyp": "HYPERNETS masts measure surface reflectance at 20 to 30° from nadir in several directions; the reference is the mean of the views closest to nadir in each sequence. Forest and crop sites change through the season and with sun angle, so compare scenes close in date, and expect differences from the satellites' own viewing angles. Only quality-checked sequences from the public releases are used (to late 2025).", "caveat-rvus": "Railroad Valley's window is the full 1 km square. RadCalNet's playa measurement is nadir, while PlanetScope views up to about 5° off nadir; check the difference by satellite and over time before reading it as calibration."};
 
 // ---------------------------------------------------------------- state (kept in the address, so a view can be shared)
 const DEF = {site: 'RVUS', group: '', level: 'S', band: 'red', minclear: '0.99', metric: 'pct', from: '', to: ''};
@@ -714,7 +718,7 @@ function drawDrift(v) {
     .on('pointerleave', hideTip);
 }
 
-function rangeChart(el, rows, keyOf, labelOf, colorFor, rowH, labelW, tipHtml, scaleRows) {   // scaleRows: rows that set the x scale (default: rows)
+function rangeChart(el, rows, keyOf, labelOf, colorFor, rowH, labelW, tipHtml, scaleRows, fixed) {   // scaleRows: rows that set the x scale (default: rows); fixed: [lo, hi] percent range that overrides it
   if (!rows.length) { empty(el, 'No matched scenes with these filters.'); return; }
   // three stacked svgs so the top and bottom axes stay pinned while the rows scroll
   el.replaceChildren();
@@ -725,7 +729,8 @@ function rangeChart(el, rows, keyOf, labelOf, colorFor, rowH, labelW, tipHtml, s
   // the scale holds every box and nearly every whisker (a few rows with very few scenes can reach past it: their whiskers stop at the edge)
   const all = scaleRows || rows, lim = isAbs() ? span() : 10;
   const ext = [Math.min(d3.min(all, (r) => r.q1), d3.quantile(all, 0.05, (r) => r.p10)), Math.max(d3.max(all, (r) => r.q3), d3.quantile(all, 0.95, (r) => r.p90))];
-  const x = d3.scaleLinear().domain([Math.min(-lim, ext[0]), Math.max(lim, ext[1])]).range([0, f.iw]).nice();
+  const x = fixed && !isAbs() ? d3.scaleLinear().domain(fixed).range([0, f.iw])
+    : d3.scaleLinear().domain([Math.min(-lim, ext[0]), Math.max(lim, ext[1])]).range([0, f.iw]).nice();
   const y = d3.scaleBand().domain(rows.map(keyOf)).range([0, rows.length * rowH]).padding(0.3);
   // ±10% and ±5% tolerance bands (percent view only)
   if (!isAbs()) f.g.selectAll('rect.tol').data([10, 5]).join('rect').attr('class', 'tol').attr('x', (d) => x(-d)).attr('width', (d) => x(d) - x(-d))
@@ -747,8 +752,12 @@ function rangeChart(el, rows, keyOf, labelOf, colorFor, rowH, labelW, tipHtml, s
   box.append('rect').attr('class', 'iqr').attr('x', (r) => cx(r.q1)).attr('width', (r) => Math.max(2, cx(r.q3) - cx(r.q1))).attr('y', -bh / 2).attr('height', bh).attr('rx', 2)
     .style('stroke', colorFor).style('fill', colorFor).style('fill-opacity', 0.28).style('stroke-width', 1.2);
   box.selectAll('line.whisk').style('stroke-width', 1.2);
-  box.append('line').attr('class', 'med').attr('x1', (r) => x(r.median)).attr('x2', (r) => x(r.median)).attr('y1', -bh / 2 - 1).attr('y2', bh / 2 + 1)
+  box.append('line').attr('class', 'med').attr('x1', (r) => cx(r.median)).attr('x2', (r) => cx(r.median)).attr('y1', -bh / 2 - 1).attr('y2', bh / 2 + 1)
     .style('stroke', 'var(--ink)').style('stroke-width', 2.2);
+  // a median past the edge of the scale: an arrowhead at that edge (the tooltip gives the value)
+  box.filter((r) => x(r.median) > x1 || x(r.median) < x0).append('path')
+    .attr('d', (r) => x(r.median) > x1 ? `M${x1 - 8},${-bh / 2 - 2}L${x1},0L${x1 - 8},${bh / 2 + 2}Z` : `M${x0 + 8},${-bh / 2 - 2}L${x0},0L${x0 + 8},${bh / 2 + 2}Z`)
+    .style('fill', 'var(--ink)');
   f.g.selectAll('text.n').data(rows).join('text').attr('x', f.iw + 6).attr('y', mid).attr('dy', '0.35em').text((r) => r.n);
   f.g.selectAll('rect.hit').data(rows).join('rect').attr('x', -labelW).attr('y', (r) => y(keyOf(r))).attr('width', f.iw + labelW + 30).attr('height', y.bandwidth())
     .style('fill', 'transparent').on('pointermove', (ev, r) => showTip(ev, tipHtml(r))).on('pointerleave', hideTip);
@@ -771,7 +780,7 @@ function drawSat(v) {
 function drawBand(v) {
   subtitle($('t-band'), '{level} difference by band', v, false);
   rangeChart($('ch-band'), v.byBand, (r) => r.band, (r) => LABEL[r.band], (r) => BAND_COLOR[r.band], 26, 84,
-    (r) => `<b>${esc(LABEL[r.band])}</b><br>median <b>${dfmt(r.median)}</b><br>${spread(r)}<br><span class="m">${r.n} scenes</span>`);
+    (r) => `<b>${esc(LABEL[r.band])}</b><br>median <b>${dfmt(r.median)}</b><br>${spread(r)}<br><span class="m">${r.n} scenes</span>`, null, [-25, 25]);
 }
 function drawCatalog(site) {
   subtitle($('t-cat'), 'What CSDA holds', null, false);

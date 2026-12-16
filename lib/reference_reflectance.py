@@ -1,6 +1,6 @@
 """Reference Site Reflectance Check: html/reference_reflectance.html.
 
-CSDA commercial satellite reflectance against instrumented reference sites (RadCalNet, HYPERNETS land masts, AERONET-OC
+Satellite reflectance against instrumented reference sites (RadCalNet, HYPERNETS land masts, AERONET-OC
 water platforms), scene by scene. The matchups come from the RadCalNet comparison pipeline on ADAPT
 (/explore/nobackup/people/pmontesa/radcalnet_compare: rcn_pipeline.py, rcn_networks.py, rcn_maxar.py), whose export step
 writes dash_matchups.json, dash_reference.json, dash_catalog.json and dash_sites.json. This builder splits them into one
