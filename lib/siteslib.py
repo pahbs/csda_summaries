@@ -542,7 +542,7 @@ def calculate_area_km2_per_site(gdf):
     return areas
 
 def create_corner_reflector_boxes(cr_df, sites_gdf, site_column='Site Name', lat_name='cr:lat',lon_name='cr:lon',
-                                   add_columns=None):
+                                   add_columns=None, default_size_m=3000):
     """
     Create box geometries for corner reflectors based on their size.
     Similar to how create_sites_gdf_with_aois creates boxes for sites.
@@ -558,6 +558,9 @@ def create_corner_reflector_boxes(cr_df, sites_gdf, site_column='Site Name', lat
         Column name containing site names (default: 'Site Name')
     add_columns : list
         List of column names to add from sites_gdf to cr_gdf
+    default_size_m : float
+        Box size for rows with no 'cr:size_m' (calibration areas such as the Amazon and Doldrums rows, which have no
+        reflector ID or size): 3 km, the same as the default site AOI
     """
     import geopandas as gpd
     from shapely.geometry import Point, box
@@ -592,7 +595,7 @@ def create_corner_reflector_boxes(cr_df, sites_gdf, site_column='Site Name', lat
             continue
         
         lon, lat = row.geometry.x, row.geometry.y
-        box_size_m = row['cr:size_m']
+        box_size_m = row['cr:size_m'] if pd.notna(row['cr:size_m']) else default_size_m
         
         # Determine projection (same logic as in create_sites_gdf_with_aois)
         if abs(lat) < 5:
