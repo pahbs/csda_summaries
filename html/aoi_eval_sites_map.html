@@ -5273,8 +5273,33 @@ code { font-size: .92em; background: var(--surface-2); padding: 0 5px; border-ra
 <div class="titlebar"><div><p class="eyebrow">SLI-FUSION Evaluation Sites Database</p><h1>Interactive map of AOIs of the <a href='https://docs.google.com/spreadsheets/d/13MrpqFtAOqQY9WdW9lHNsqjCbG-e3VQkEDbHOGIKa6k/edit?gid=538266839#gid=538266839' target='_blank'>Evaluation Sites Database</a></h1></div>
   <button type="button" class="themebtn" id="theme" aria-label="Switch to dark mode" title="Switch to dark mode">◐</button></div>
 <p class="subhead">A standardized set of locations for SMEs to reference and use performing cal/val and other evaluation work.</p>
-<p class="note" style="margin:4px 0 0">Paul Montesano, PhD · NASA Goddard Space Flight Center; ESSIC · CSDA Multispectral Optical SME Group ·
-  <a href="mailto:paul.m.montesano@nasa.gov">paul.m.montesano@nasa.gov</a> · <span id="updated"></span></p>
+<style>
+/* contributors: a quiet table under the title, each name in a pill tinted with the page's series color */
+.people { margin: 14px 0 0; width: 100%; max-width: 980px; border: 1px solid var(--grid); border-radius: 10px; border-collapse: separate;
+  border-spacing: 0; overflow: hidden; font-size: 13px; }
+.people th { font-size: 11.5px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; text-align: left;
+  padding: 7px 12px; background: var(--surface-2); border-bottom: 1px solid var(--grid); }
+.people td { padding: 8px 12px; color: var(--ink-2); vertical-align: middle; }
+.people tbody tr + tr td { border-top: 1px solid var(--grid); }
+.people td:first-child { white-space: nowrap; width: 1%; }
+.people td.none { color: var(--ink-3); }
+.person { display: inline-block; padding: 2px 11px; border-radius: 9999px; font-weight: 650; color: var(--ink); white-space: nowrap;
+  background: color-mix(in oklab, var(--series, var(--link)) 14%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--series, var(--link)) 35%, var(--surface)); }
+@media (max-width: 760px) {   /* phones: one card per person, the labels dropped */
+  .people thead { display: none; }
+  .people, .people tbody, .people tr, .people td { display: block; width: auto; }
+  .people td { padding: 2px 12px; } .people td:first-child { padding-top: 10px; } .people td:last-child { padding-bottom: 10px; }
+  .people tbody tr + tr td:not(:first-child) { border-top: 0; }
+}
+</style>
+<table class="people" aria-label="Contributors">
+  <thead><tr><th scope="col">Contributor</th><th scope="col">Affiliation</th><th scope="col">Role</th><th scope="col">Contact</th></tr></thead>
+  <tbody>
+    <tr><td><span class="person">Paul Montesano, PhD</span></td><td>NASA Goddard Space Flight Center; Earth System Science Interdisciplinary Center, U. Maryland-College Park</td>
+      <td>CSDA Multispectral Optical SME Group Lead</td><td><a href="mailto:paul.m.montesano@nasa.gov">paul.m.montesano@nasa.gov</a></td></tr>
+  </tbody>
+</table>
+<p class="note" style="margin:8px 0 0"><span id="updated"></span></p>
 <div class="warn">
   <p>Each AOI has a unique name (<code>Site Name</code>), its outline in the <a href="https://github.com/pahbs/csda_summaries/blob/master/sites/eval_sites_aoi.geojson" target="_blank">GeoJSON</a>, and attributes describing the site.
     AOIs are drawn with a <b>25 km vicinity ring</b> for ease of display and <b>colored by the site's source</b>. Click a site for details.</p>

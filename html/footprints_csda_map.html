@@ -125,8 +125,33 @@ body.fullwin #map { height: 100vh; border-radius: 0; }
   <h1>Footprints of the images available for CSDA SME evaluations</h1></div>
   <button type="button" class="themebtn" id="theme" aria-label="Switch to dark mode" title="Switch to dark mode">◐</button></div>
 <p class="subhead">Images delivered for CSDA requests at the sites of the <a href="https://docs.google.com/spreadsheets/d/13MrpqFtAOqQY9WdW9lHNsqjCbG-e3VQkEDbHOGIKa6k/edit?gid=538266839#gid=538266839" target="_blank">CSDA Evaluation Sites Database</a>, and on ADAPT: one outline per acquisition, colored by constellation.</p>
-<p class="note" style="margin:4px 0 0">Paul Montesano, PhD · NASA Goddard Space Flight Center; ESSIC · CSDA Multispectral Optical SME Group ·
-  <a href="mailto:paul.m.montesano@nasa.gov">paul.m.montesano@nasa.gov</a> · <span id="updated"></span></p>
+<style>
+/* contributors: a quiet table under the title, each name in a pill tinted with the page's series color */
+.people { margin: 14px 0 0; width: 100%; max-width: 980px; border: 1px solid var(--grid); border-radius: 10px; border-collapse: separate;
+  border-spacing: 0; overflow: hidden; font-size: 13px; }
+.people th { font-size: 11.5px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; text-align: left;
+  padding: 7px 12px; background: var(--surface-2); border-bottom: 1px solid var(--grid); }
+.people td { padding: 8px 12px; color: var(--ink-2); vertical-align: middle; }
+.people tbody tr + tr td { border-top: 1px solid var(--grid); }
+.people td:first-child { white-space: nowrap; width: 1%; }
+.people td.none { color: var(--ink-3); }
+.person { display: inline-block; padding: 2px 11px; border-radius: 9999px; font-weight: 650; color: var(--ink); white-space: nowrap;
+  background: color-mix(in oklab, var(--series, var(--link)) 14%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--series, var(--link)) 35%, var(--surface)); }
+@media (max-width: 760px) {   /* phones: one card per person, the labels dropped */
+  .people thead { display: none; }
+  .people, .people tbody, .people tr, .people td { display: block; width: auto; }
+  .people td { padding: 2px 12px; } .people td:first-child { padding-top: 10px; } .people td:last-child { padding-bottom: 10px; }
+  .people tbody tr + tr td:not(:first-child) { border-top: 0; }
+}
+</style>
+<table class="people" aria-label="Contributors">
+  <thead><tr><th scope="col">Contributor</th><th scope="col">Affiliation</th><th scope="col">Role</th><th scope="col">Contact</th></tr></thead>
+  <tbody>
+    <tr><td><span class="person">Paul Montesano, PhD</span></td><td>NASA Goddard Space Flight Center; Earth System Science Interdisciplinary Center, U. Maryland-College Park</td>
+      <td>CSDA Multispectral Optical SME Group Lead</td><td><a href="mailto:paul.m.montesano@nasa.gov">paul.m.montesano@nasa.gov</a></td></tr>
+  </tbody>
+</table>
+<p class="note" style="margin:8px 0 0"><span id="updated"></span></p>
 <div class="warn">
   <p>An image footprint should <b>completely cover</b> a site's AOI (dashed outline; the larger dashed circle is a 25 km ring drawn to find small sites).
     Point at the map to see how many footprints are there; <b>click to list them all</b>, from every layer, and point at a row to pick out its footprint.</p>
