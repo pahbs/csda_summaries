@@ -1,0 +1,50 @@
+group,match,launch_match,cospar_from,cospar_to,catnr,confidence,note
+Sentinel-2,^SENTINEL-2[A-D]$,,,,,sure,
+Landsat 8/9,^LANDSAT [89]$,,,,,sure,
+EnMAP,^ENMAP$,,,,,sure,
+PRISMA,^PRISMA$,,,,,sure,
+EMIT,^ISS \(ZARYA\)$,,,,,sure,on the ISS
+ECOSTRESS,^ISS \(ZARYA\)$,,,,,sure,on the ISS
+GCOM-C,^GCOM-C,,,,,sure,
+MODIS,^AQUA$|^TERRA$,,,,25994,sure,Terra by NORAD ID (not in CelesTrak's active group)
+Sentinel-3,^SENTINEL-3[A-D]$,,,,,sure,
+VIIRS,^NOAA 2[01] |^SUOMI NPP$,,,,,sure,
+PACE,^PACE$,,,,,sure,
+Pelican Gen 2,^PELICAN-,,2025,,,check,Pelicans launched 2025 and later taken as Gen 2
+Pelican Gen 1,^PELICAN-,,,2024,,check,Pelicans launched before 2025 taken as Gen 1
+NewSat Mark V,^NUSAT-,,2025,,,check,NuSats launched 2025 and later taken as Mark V; Satellogic's generation per satellite not confirmed
+NewSat Mark IV,^NUSAT-,^NUSAT-([7-9]|\d\d) ,2020,2024,,check,NuSat-7 and later launched 2020 to 2024 taken as Mark IV; Satellogic's generation per satellite not confirmed
+NewSat Mark I,,^NUSAT-[12] ,,,,none,NuSat-1 and -2 (2016); none left in orbit
+NewSat Mark II,,^NUSAT-3 ,,,,none,NuSat-3 (2017); none left in orbit
+NewSat Mark III,,^NUSAT-[4-6] ,,,,none,NuSat-4 to -6 (2018 and 2020); none left in orbit
+SkySat A/B,^SKYSAT-[AB]$,,,,,sure,
+SkySat C1,^SKYSAT-C\d+$,,,,,check,all SkySat-C taken as C1 (the sheet splits C1 and C2 differently)
+SkySat C2,,,,,,check,see SkySat C1
+ImageSat EROS-C3,^EROS C3$,,,,,sure,
+ImageSat EROS-C2,,,,,,none,not in CelesTrak's active group under this name
+ImageSat Runner-1,^RUNNER-1,,,,,sure,
+BlackSky Gen 3,^GLOBAL-(3[1-9]|[4-9]\d)$,,,,,check,Global-31 and later taken as Gen 3
+BlackSky Gen 2,^GLOBAL-([5-9]|[12]\d|30)$,,,,,check,Global-5 to 30 taken as Gen 2
+BlackSky Gen 1,^GLOBAL-[1-4]$,,,,,check,Global-1 to 4 taken as Gen 1
+PleiadesNeo,^PLEIADES NEO,,,,,sure,
+Pleiades,^PLEIADES 1[AB]$,,,,,sure,
+SPOT-6/7,^SPOT [67]$,,,,,sure,
+WorldView-3,^WORLDVIEW-3,,,,,sure,
+WorldView-2,^WORLDVIEW-2,,,,,sure,
+WorldView-1,^WORLDVIEW-1,,,,,sure,
+GeoEye-1,^GEOEYE 1$,,,,,sure,
+Legion,^LEGION \d,,,,,sure,
+GEISAT GEISAT-P,^GEISAT PRECURSOR$,,,,,sure,
+GEISAT HORACIO,^HORACIO$,,,,,sure,
+PlanetScope SuperDove,^FLOCK 4,^FLOCK 4(V|E'|S|X|Y|Q|BE|G|H|J)-,,,,sure,every active Flock is a SuperDove (launched 2023 or later)
+PlanetScope Dove-Classic/Dove-R,,^FLOCK (1|1B|1C|1D|1E|2B|2E|2E'|2P|2K|3P|3P'|3M|3R|3S|3K|4A|4P)-|^DOVE(-\d| \d|$),,,,none,no Dove-Classic or Dove-R in CelesTrak's active group
+EarthDaily,,,,,,none,not found under any EarthDaily name; NORAD IDs needed
+HydroSat,,,,,,none,not found under any HydroSat or VanZyl name; NORAD IDs needed
+HotSat HotSat-1/HotSat-2,^HOTSAT-2$,,,,56954,check,HotSat-1 by NORAD ID (not in the active group)
+HotSat HotSat-3,^HOTSAT-3$,,,,,sure,
+Firefly,^FIREFLY-[1-3]$,,,,,sure,
+Kuva,^HYPERFIELD-1[AB]$,,,,,sure,
+Tanager,^TANAGER-,,,,,sure,
+FireSat,^FIRESAT,,,,,sure,
+OSK GHOSt-3/GHOSt-4/GHOSt-5,^GHOST-[3-5]$,,,,,sure,
+SAFIRE-2,^FOREST-|^LEMUR-2-WHITEHOTCREW$,,,,,check,OroraTech FOREST satellites; which carry SAFIRE-2 not confirmed

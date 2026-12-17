@@ -798,26 +798,43 @@ def orbit_inputs(df: pd.DataFrame, inclination: Optional[dict] = None) -> pd.Dat
 
 
 def revisit(df: pd.DataFrame, groups: pd.DataFrame, cap_deg: float = 20, sun_min_deg: float = 10,
-            lats=REVISIT_LATS, inclination: Optional[dict] = None, **sim):
+            lats=REVISIT_LATS, inclination: Optional[dict] = None, tracked: Optional[dict] = None, **sim):
     """Mean revisit (days) per constellation group at each latitude, for two views ('cap' = view angle <= cap_deg,
     'max' = full agility) and two seasons ('year', 'jja'), counting passes with the sun >= sun_min_deg.
     Uses a group's current rows if it has any, else all its rows. A tasked satellite with no agility in the sheet
     is assumed able to point to cap_deg (so it appears in the 'cap' view only). A systematic imager collects its whole
     swath on every pass, so the full swath counts in both views, even past cap_deg (MODIS). Returns (table, inputs):
-    table has one row per group x view x season x latitude (revisit_days NaN = no access; `why` = not computed)."""
+    table has one row per group x view x season x latitude (revisit_days NaN = no access; `why` = not computed).
+    `tracked`: {group: passes} from orbits.load_passes. A group in it uses its real satellites' passes (SGP4 from
+    CelesTrak elements; source 'tracked'), with the gaps between passes (median, 90th percentile, longest);
+    other groups use the idealized orbit above (source 'idealized', no gaps)."""
     inp = orbit_inputs(df, inclination)
+    idle = {g: p["fleet"]["months"] for g, p in (tracked or {}).items()      # tracked, but none acquired images last month
+            if p.get("fleet", {}).get("used") == 0 and p["fleet"].get("tracked")}
+    tracked = {g: p for g, p in (tracked or {}).items() if p.get("t") is not None and len(p["t"])}
+    if tracked:
+        import orbits
     out = []
     for g in groups.itertuples():
         rows = inp[inp.sheet_row.isin(int(x) for x in g.sheet_rows.split(", "))]
         if rows.current.any():
             rows = rows[rows.current]
         for view in ("cap", "max"):
-            why, rates = "", []
-            for r in rows.itertuples():
-                if r.missing:
-                    why = f"{r.label}: {r.missing} not in the sheet"
+            why, rates, pointing = "", [], (None, None)
+            tp = tracked.get(g.group)
+            if g.group in idle:
+                why = (f"{g.group}: no satellite with images in its catalog from {pd.Period(idle[g.group][0]).strftime('%B %Y')} "
+                       f"to {pd.Period(idle[g.group][-1]).strftime('%B %Y')}")
+            for r in ([] if why else rows.itertuples()):
+                missing, reach, half = r.missing, r.reach_deg, r.half_swath_deg
+                if tp is not None:                               # altitude and inclination come from the satellites
+                    missing = ", ".join(m for m in missing.split(", ") if m == "swath")
+                    if not missing and np.isnan(half):
+                        half = half_swath_angle(tp["alt_km"], r.swath_km)
+                        reach = half + r.agility_deg
+                if missing:
+                    why = f"{r.label}: {missing} not in the sheet"
                     break
-                reach = r.reach_deg
                 if np.isnan(reach):
                     if view == "max":
                         why = f"{r.label}: agility not in the sheet"
@@ -825,23 +842,42 @@ def revisit(df: pd.DataFrame, groups: pd.DataFrame, cap_deg: float = 20, sun_min
                     reach = cap_deg                              # assumed able to point to the cap
                 limit = min(reach, cap_deg) if view == "cap" else reach
                 if r.systematic:
-                    limit = max(limit, r.half_swath_deg)
+                    limit = max(limit, half)
+                if tp is not None:                           # real satellites: the widest reach of the group's rows
+                    rates.append((None, limit, (round(float(half), 2), None if np.isnan(r.agility_deg) else float(r.agility_deg))))
+                    continue
                 p = orbit_passes(r.alt_km, r.incl_deg, r.sso, lats=lats, **sim)
                 ok = (p["off_nadir"] <= limit) & (p["sun"] >= sun_min_deg)
                 rates.append((r.n_sat, ok, p))
+            if tp is not None and not why:
+                assert tuple(tp["lats"]) == tuple(lats), "tracked passes were computed for other latitudes"
+                limit = max(x[1] for x in rates)
+                ok = (tp["off_nadir"] <= limit) & (tp["sun"] >= sun_min_deg)
+                pointing = max(rates, key=lambda x: x[1])[2]     # (half swath, agility) of that row, for the page's globe
             for season, (d0, d1) in SEASONS.items():
                 for li, lat in enumerate(lats):
+                    gaps = dict(median=np.nan, p90=np.nan, longest=np.nan)
                     if why:
                         days = np.nan
+                    elif tp is not None:
+                        gs = orbits.gap_stats(tp, ok, li, d0, d1)
+                        days, gaps = gs.pop("mean"), gs
                     else:
                         per_day = 0.0
-                        for nsat, ok, p in rates:
-                            sel = ok & (p["lat"] == li) & (p["day"] >= d0) & (p["day"] < d1 + 1)
+                        for nsat, ok_, p in rates:
+                            sel = ok_ & (p["lat"] == li) & (p["day"] >= d0) & (p["day"] < d1 + 1)
                             per_day += nsat * sel.sum() / (p["n_lon"] * (d1 - d0 + 1))
                         days = 1 / per_day if per_day > 0 else np.inf
-                    out.append(dict(group=g.group, view=view, season=season, lat=lat, revisit_days=days, why=why))
+                    out.append(dict(group=g.group, view=view, season=season, lat=lat, revisit_days=days, why=why,
+                                    source="tracked" if tp is not None else "idealized",
+                                    n_tracked=len(tp["names"]) - len(tp["failed"]) if tp is not None else np.nan,
+                                    orbit_half=pointing[0], orbit_agility=pointing[1],
+                                    gap_median=gaps["median"], gap_p90=gaps["p90"], gap_longest=gaps["longest"]))
     table = pd.DataFrame(out)
     table.attrs.update(cap_deg=cap_deg, sun_min_deg=sun_min_deg, lats=list(lats))
+    if tracked:
+        tp = next(iter(tracked.values()))
+        table.attrs.update(tracked_start=tp["start"], tracked_days=tp["days"])
     return table, inp
 
 
@@ -1123,7 +1159,7 @@ def revisit_sheet_columns(revisit, groups: pd.DataFrame, df: pd.DataFrame, date:
     latitude for both views, and a note. A group's value goes on the rows it was computed from (its current
     satellites, or all rows of a group with none current); other rows get only a note. 'no access' = the orbit
     never reaches that latitude; empty = not computed (reason in the note)."""
-    table, inp = revisit
+    table, inp = revisit[0], revisit[1]
     cap, sun, lats = table.attrs["cap_deg"], table.attrs["sun_min_deg"], table.attrs["lats"]
     year = table[table.season == "year"]
     heads = [(lat, view, revisit_header(lat, view, cap)) for view in ("cap", "max") for lat in lats]
@@ -1272,19 +1308,22 @@ def revisit_apps_script(cols: pd.DataFrame, out_path: str, batch: str) -> str:
     return str(Path(out_path).resolve())
 
 
-def _revisit_payload(revisit, g) -> Optional[dict]:
+def _revisit_payload(revisit, g, tracked: Optional[dict] = None) -> Optional[dict]:
     """One group's revisit for the page: days[view][season] = [one value per latitude] (None = not computed,
     -1 = no access), why[view] = reason not computed, and the inputs per sheet row."""
     if revisit is None:
         return None
-    table, inp = revisit
+    table, inp = revisit[0], revisit[1]
     t = table[table.group == g.group]
-    days, why = {}, {}
+    days, why, gaps = {}, {}, {}
+    r3 = lambda v: None if pd.isna(v) else (-1 if np.isinf(v) else round(float(v), 3))
     for (view, season), d in t.groupby(["view", "season"]):
         d = d.sort_values("lat")
-        days.setdefault(view, {})[season] = [None if np.isnan(v) else (-1 if np.isinf(v) else round(float(v), 3))
-                                             for v in d.revisit_days]
+        days.setdefault(view, {})[season] = [r3(v) for v in d.revisit_days]
         why[view] = d.why.iloc[0]
+        if "gap_median" in d and d.gap_median.notna().any():   # tracked: [median, 90th percentile, longest] per latitude
+            gaps.setdefault(view, {})[season] = [[r3(a), r3(b), r3(c)] for a, b, c in
+                                                 zip(d.gap_median, d.gap_p90, d.gap_longest)]
     rows = inp[inp.sheet_row.isin(int(x) for x in g.sheet_rows.split(", "))]
     if rows.current.any():
         rows = rows[rows.current]
@@ -1292,7 +1331,25 @@ def _revisit_payload(revisit, g) -> Optional[dict]:
     inputs = [dict(label=r.label, alt_km=num(r.alt_km), incl_deg=num(r.incl_deg), incl_source=r.incl_source,
                    n_sat=num(r.n_sat), half_swath_deg=num(r.half_swath_deg), agility_deg=num(r.agility_deg),
                    notes=r.notes) for r in rows.itertuples()]
-    return dict(days=days, why=why, inputs=inputs)
+    src = t.source.iloc[0] if "source" in t and len(t) else "idealized"
+    out = dict(days=days, why=why, inputs=inputs, source=src)
+    fleet = (tracked or {}).get(g.group, {}).get("fleet")
+    if fleet:                                   # launched / in orbit / operational / tracked / acquiring last month
+        out["fleet"] = {k: v for k, v in fleet.items() if k != "ids"}
+    if src == "tracked":
+        sats = (tracked or {}).get(g.group, {}).get("satellites", [])
+        cap = t[t.view == "cap"]
+        if sats and "raan_model_deg" in sats[0] and len(cap) and cap.orbit_half.notna().any():
+            # the satellites for the methodology globe: [altitude km, inclination, ascending node and argument of latitude
+            # at the model's start (deg)], with the pointing the tracked estimate used
+            ag = cap.orbit_agility.iloc[0]
+            out["orbits"] = dict(date=str(tracked[g.group].get("elements_date", "")), half=float(cap.orbit_half.iloc[0]),
+                                 agility=None if ag is None or pd.isna(ag) else float(ag),
+                                 sats=[[x["name"], x["alt_km"], x["incl_deg"], x["raan_model_deg"], x["u_model_deg"]] for x in sats])
+        out.update(gaps=gaps, n_tracked=int(t.n_tracked.iloc[0]),
+                   satellites=[dict(name=x["name"], norad=x["norad"], alt_km=x["alt_km"], incl_deg=x["incl_deg"],
+                                    ltan_h=x["ltan_h"]) for x in sats])
+    return out
 
 
 def eval_sites(path: Optional[str] = None) -> List[dict]:
@@ -1334,7 +1391,10 @@ RSR_GROUPS = {   # dashboard constellation groups each RSR panel belongs to, so 
     "QuickBird": ["QuickBird"], "WV2": ["WorldView-2"], "WV3": ["WorldView-3"], "MODIS": ["MODIS"], "VIIRS": ["VIIRS"],
     "Sentinel-3": ["Sentinel-3"], "Landsat 5": ["Landsat 5"], "Landsat 7": ["Landsat 7"], "Tanager": ["Tanager"],
     "Firefly": ["Pixxel Firefly"], "DESIS": ["DESIS-30"], "VanZyl": ["Hydrosat VanZyl"], "PACE": ["PACE"],
-    "ASTER": ["ASTER"], "ALI": ["ALI"], "ECOSTRESS": ["ECOSTRESS"], "EMIT": ["EMIT"], "Hyperion": ["Hyperion"], "PRISMA": ["PRISMA"]}
+    "ASTER": ["ASTER"], "ALI": ["ALI"], "ECOSTRESS": ["ECOSTRESS"], "EMIT": ["EMIT"], "Hyperion": ["Hyperion"], "PRISMA": ["PRISMA"],
+    "EDC": ["EarthDaily"]}
+
+RSR_COARSE = {"EDC"}   # panels drawn from coarser points (2 nm, 0.02 response): the page shows the shape, not the vendor's values
 
 
 def rsr_curves(path: str = RSR_CSV) -> Optional[dict]:
@@ -1367,6 +1427,7 @@ def rsr_curves(path: str = RSR_CSV) -> Optional[dict]:
     for i, k in enumerate(keys):
         c = d[(d["sector"] == k.sector) & (d["owner"] == k.owner) & (d["name"] == k.name)]
         modeled = bool(c["source_file"].str.contains("gaussian_").any())
+        coarse = k.name in RSR_COARSE
         panels.append(dict(name=k.name, owner=k.owner, sector=k.sector, sensors=int(c["sensor"].nunique()), modeled=modeled,
                            groups=RSR_GROUPS.get(k.name, []), sensor_names=" ".join(c["sensor"].unique())))
         for (sensor, band), x in c.groupby(["sensor", "band"], sort=False):
@@ -1388,14 +1449,17 @@ def rsr_curves(path: str = RSR_CSV) -> Optional[dict]:
                     continue
                 half = w[r >= r.max() / 2]
                 s = 1000 if tir else 100                  # simplification tolerance 3 nm thermal, 0.3 nm otherwise
-                line = np.array(LineString(np.c_[w / s, r]).simplify(0.003).coords)
+                if coarse:                                # 2 nm steps, response to 0.02
+                    w2 = np.arange(np.ceil(w[0] / 2) * 2, w[-1] + 0.1, 2.0)
+                    w, r = w2, np.round(np.interp(w2, w, r) / 0.02) * 0.02
+                line = np.array(LineString(np.c_[w / s, r]).simplify(0.02 if coarse else 0.003).coords)
                 # hyperspectral bands (modeled, or measured and named HSI*) take the region of their center, so they share the
                 # multispectral colors
                 g = (next(lb for top, lb in RSR_THERMAL if center < top) if tir else
                      next(lb for top, lb in RSR_REGIONS if center < top) if modeled or band.startswith("HSI") else group(band, center))
                 (thermal if tir else curves).append(dict(
                     p=i, sensor=sensor, band=label, group=g, center=round(center, 1), fwhm=round(float(half.max() - half.min()), 1),
-                    w=[round(v * s, 1) for v in line[:, 0]], r=[round(v, 3) for v in line[:, 1]]))
+                    w=[round(v * s, 0 if coarse else 1) for v in line[:, 0]], r=[round(v, 2 if coarse else 3) for v in line[:, 1]]))
     return dict(panels=panels, curves=curves, thermal=thermal, source=Path(path).name)
 
 
@@ -1408,7 +1472,8 @@ def write_dashboard(raw: pd.DataFrame, groups: pd.DataFrame, issues: pd.DataFram
     the edit record and a table view, with hover details for every constellation.
     `raw`: the sheet with the edits applied; `edit_log`: apply_edits() log (with `status`);
     `groups`: constellations() output (all rows; the page filters by sector / status);
-    `revisit`: revisit() output (table, inputs), for the Revisit tab.
+    `revisit`: revisit() output (table, inputs), for the Revisit tab; a third item, orbits.load_tracked(),
+    adds each tracked constellation's satellites.
     `rsr_path`: RSR curves CSV for the Spectral Response tab; the tab is hidden if it is None or not there."""
     import json
     from pathlib import Path
@@ -1431,7 +1496,8 @@ def write_dashboard(raw: pd.DataFrame, groups: pd.DataFrame, issues: pd.DataFram
             vnir_bands=num(g.vnir_bands), swir_bands=num(g.swir_bands), tir_bands=num(g.tir_bands),
             revisit_days=num(g.revisit_days), ce90_m=num(g.ce90_m), scanner=g.scanner if pd.notna(g.scanner) else None,
             acquisition=g.acquisition if pd.notna(g.acquisition) else None, sheet_rows=g.sheet_rows,
-            qa=qa, edits=ed, n_flags=len(qa) + len(ed), revisit=_revisit_payload(revisit, g)))
+            qa=qa, edits=ed, n_flags=len(qa) + len(ed),
+            revisit=_revisit_payload(revisit, g, revisit[2] if revisit is not None and len(revisit) > 2 else None)))
     # One row per sensor for the launch timeline (launch / end dates, orbit, size class)
     def orbit_class(v):
         v = str(v).lower() if pd.notna(v) else ""
