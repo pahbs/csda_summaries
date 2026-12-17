@@ -32,8 +32,21 @@ body { margin: 0; background: var(--surface); color: var(--ink);
 .wrap { max-width: 1320px; margin: 0 auto; padding: 28px 20px 56px; }
 .titlebar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 h1 { font-size: 28px; margin: 0 0 6px; font-weight: 650; letter-spacing: -.01em; }
-.byline { color: var(--ink-2); font-size: 13.5px; margin: 0 0 14px; }
-.lede { max-width: 78ch; color: var(--ink-2); margin: 0 0 26px; }
+.lede { max-width: 78ch; color: var(--ink-2); margin: 18px 0 26px; }
+/* contributors: the same quiet table as on the tool pages, the name in a tinted pill */
+.people { margin: 14px 0 0; width: 100%; max-width: 980px; border: 1px solid var(--grid); border-radius: 10px; border-collapse: separate;
+  border-spacing: 0; overflow: hidden; font-size: 13px; }
+.people th { font-size: 11.5px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; text-align: left;
+  padding: 7px 12px; background: var(--surface-2); border-bottom: 1px solid var(--grid); }
+.people td { padding: 8px 12px; color: var(--ink-2); vertical-align: middle; }
+.people td:first-child { white-space: nowrap; width: 1%; }
+.person { display: inline-block; padding: 2px 11px; border-radius: 9999px; font-weight: 650; color: var(--ink); white-space: nowrap;
+  background: color-mix(in oklab, var(--series) 14%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--series) 35%, var(--surface)); }
+@media (max-width: 760px) {   /* phones: one card per person, the labels dropped */
+  .people thead { display: none; }
+  .people, .people tbody, .people tr, .people td { display: block; width: auto; }
+  .people td { padding: 2px 12px; } .people td:first-child { padding-top: 10px; } .people td:last-child { padding-bottom: 10px; }
+}
 a { color: var(--link); }
 .themebtn { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--axis); background: var(--surface);
   color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; padding: 0; }
@@ -62,10 +75,16 @@ footer { margin-top: 34px; color: var(--ink-3); font-size: 13px; }
   <div class="titlebar">
     <div>
       <h1>Earth Observation Tools</h1>
-      <p class="byline">Paul Montesano, PhD · NASA Goddard Space Flight Center; ESSIC · CSDA Multispectral Optical SME Group</p>
     </div>
     <button class="themebtn" id="theme" title="Switch light or dark theme" aria-label="Switch light or dark theme">◐</button>
   </div>
+  <table class="people" aria-label="Contributors">
+    <thead><tr><th scope="col">Contributor</th><th scope="col">Affiliation</th><th scope="col">Role</th><th scope="col">Contact</th></tr></thead>
+    <tbody>
+      <tr><td><span class="person">Paul Montesano, PhD</span></td><td>NASA Goddard Space Flight Center; Earth System Science Interdisciplinary Center, U. Maryland-College Park</td>
+        <td>CSDA Multispectral Optical SME Group Lead</td><td><a href="mailto:paul.m.montesano@nasa.gov">paul.m.montesano@nasa.gov</a></td></tr>
+    </tbody>
+  </table>
   <p class="lede">Tools for the front end of NASA's commercial Earth observation evaluations (CSDA and SLI): compare the
     satellites, see what their archives hold, pick and review candidate acquisitions at each evaluation site, check
     reflectance against reference sites, and find the delivered imagery. Pages update automatically from the
@@ -87,7 +106,7 @@ footer { margin-top: 34px; color: var(--ink-3); font-size: 13px; }
       <div class="body">
         <div class="kicker">Archives</div>
         <h2><a href="archive_density.html">Earth Observation Archive Density</a></h2>
-        <p class="q">Where and how often has each constellation collected, month by month since 2020?</p>
+        <p class="q">Where and how often has each constellation collected, month by month since 2000?</p>
         <div class="links"><a href="archive_density.html">Open the maps →</a></div>
       </div>
     </article>

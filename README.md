@@ -20,10 +20,8 @@ exists at each site, what has been delivered, what is ready to use, and where ea
 |---|---|
  [**Vendor Specs dashboard**](https://pahbs.github.io/csda_summaries/html/vendor_specs.html) | How do the satellites compare in detail, coverage, bands and revisit? |
 | [**Vendor Archive First Look**](https://pahbs.github.io/csda_summaries/html/archive_first_look.html) | Which Candidate Acquisitions does each vendor's archive hold at my site, from each satellite? |
-| [**Earth Observation Archive Density**](https://pahbs.github.io/csda_summaries/html/archive_density.html) | Where and how often has each constellation collected, month by month since 2020? |
+| [**Earth Observation Archive Density**](https://pahbs.github.io/csda_summaries/html/archive_density.html) | Where and how often has each constellation collected, month by month since 2000? |
 | [**Reference Site Reflectance Check**](https://pahbs.github.io/csda_summaries/html/reference_reflectance.html) | How does each satellite's reflectance compare with RadCalNet, HYPERNETS and AERONET-OC site measurements, scene by scene? |
-| [**Evaluation timeline**](https://pahbs.github.io/csda_summaries/html/timeline.html) | Where does each vendor evaluation stand, and what is next? |
-|
 | [**Footprints map**](https://pahbs.github.io/csda_summaries/html/footprints_csda_map.html) | Which delivered images sit on ADAPT, and where exactly? |
 | [**CSDA evaluation sites map**](https://pahbs.github.io/csda_summaries/html/aoi_csda_sites_map.html) | Where are the CSDA evaluation sites, and what is each one for? |
 | [**SLI evaluation sites map**](https://pahbs.github.io/csda_summaries/html/aoi_eval_sites_map.html) | Where is the broader set of SLI evaluation sites, and what is each one for? |
@@ -52,7 +50,7 @@ requirements. A green check shows when a site has enough.
 
 ## Earth Observation Archive Density
 
-**See where and when each constellation collects.** Monthly world maps from each vendor's own catalog, from 2020 to today. Press
+**See where and when each constellation collects.** Monthly world maps from each vendor's own catalog, from 2000 to today. Press
 Play or drag along the timeline to watch collection grow, or switch to a running total. Vantor's Legion and WorldView satellites, and
 Planet's SuperDove and Tanager, can be viewed separately.
 
@@ -86,15 +84,6 @@ The pages also translate between vendors: the same idea often has different name
 product as "TOA" from another.
 
 <a href="https://pahbs.github.io/csda_summaries/html/augmentation/legion_augmentation_summary.html"><img src="assets/readme/tracking_summary.png" alt="Data tracking summary for Vantor Legion" width="100%"></a>
-
----
-
-## Evaluation timeline
-
-**One view of every evaluation.** Activities, briefings, data deliveries and reports for each vendor, with the latest status notes and
-links to all of the pages above.
-
-<a href="https://pahbs.github.io/csda_summaries/html/timeline.html"><img src="assets/readme/timeline.png" alt="Optical evaluation timeline" width="100%"></a>
 
 ---
 
@@ -147,7 +136,6 @@ the interactive map.
 | Reference Site Reflectance Check | Automatic, every day at 3 am on ADAPT (`lib/reference_reflectance_daily.sh`, cron): new RadCalNet, AERONET-OC, CSDA, Landsat and Sentinel-2 data through the pipeline in `/explore/nobackup/people/pmontesa/radcalnet_compare`. By hand: `lib/reference_reflectance_daily.sh [--no-push]` |
 | Data tracking pages | `notebooks/airbus_order_tracking.ipynb`, `notebooks/vantor_legion_supp_tracking.ipynb` |
 | Footprints map | `notebooks/footprint_CSDA_eval_all_data.ipynb` |
-| Timeline | `notebooks/timeline.ipynb` |
 
 ## Repository layout
 
