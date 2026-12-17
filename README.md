@@ -83,8 +83,6 @@ Hydrosat's are placed on each scene's outline. The page stays private because ve
 The pages also translate between vendors: the same idea often has different names, and "TOA" from one vendor is not the same
 product as "TOA" from another.
 
-<a href="https://pahbs.github.io/csda_summaries/html/augmentation/legion_augmentation_summary.html"><img src="assets/readme/tracking_summary.png" alt="Data tracking summary for Vantor Legion" width="100%"></a>
-
 ---
 
 ## Vendor Specs dashboard
