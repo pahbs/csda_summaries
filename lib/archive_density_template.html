@@ -603,7 +603,7 @@ function start() {
   $('play').textContent = '❚❚ Pause';
   state.timer = setInterval(() => { const n = state.per[T().key] + 1; if (n > T().totals.length - 1) stop(); else go(n); }, +$('speed').value);
 }
-const SUBTITLE = {Vantor: 'Legion, WorldView-1/2/3, etc.', Planet: 'SuperDove, Tanager, etc.'};   // a vendor's line under its tab, where the list of constellations is long
+const SUBTITLE = {Vantor: 'Legion, WorldView-1 to 4, etc.', Planet: 'SuperDove, Tanager, etc.'};   // a vendor's line under its tab, where the list of constellations is long
 function renderTabs() {
   $('tabs').replaceChildren(...DATA.tabs.map((t, i) => {
     const sw = el('i', {class: 'swatch'}); sw.style.background = t.palette.color;
