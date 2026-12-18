@@ -395,7 +395,7 @@ Vantor pixels still need converting.</p>
 <ul>
 {items}
 </ul>
-{link}<script data-goatcounter="https://pahbs.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+{link}
 </body></html>
 """
     page = tag_affiliations(page)
