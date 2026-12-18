@@ -590,7 +590,14 @@ class KuvaProductsProvider(Provider):
     """Kuva Sense /api/products/search behind the Provider API (Kuva accounts can have Products access without
     STAC access). Collections are processing levels (L1B, L1C, L2A): each level of a capture is its own product
     (own id), returned as a STAC-like item; `kuva:raw_product_landing_id` is shared by the levels of one capture
-    (the acquisition). The footprint is the product's WKT; cloud cover is in percent. Paged with page / page_size."""
+    (the acquisition). The footprint is the product's WKT; cloud cover is in percent. Paged with page / page_size.
+
+    Quicklooks: with `quicklooks = True` (the thumbnail viewer sets it) each product comes with Kuva's quicklook, a 128 x 128
+    px color JPEG inline in the search result, as the item's `quicklook` asset (a data: URI). Off by default, so first-look
+    and archive density searches stay light (about 3 KB per product otherwise). The account cannot open products beyond
+    the search (/products/full-product: 403), so there is no larger preview."""
+
+    quicklooks = False
 
     def _get(self, params: dict) -> dict:
         return self._send("GET", f"{self.url}/products/search", params=params).json()
@@ -606,7 +613,7 @@ class KuvaProductsProvider(Provider):
                   "start_date": "2000-01-01T00:00:00Z" if start == ".." else start,
                   "end_date": "2100-01-01T00:00:00Z" if end == ".." else end,
                   "page_size": int(payload.get("limit", self.search_cfg.get("page_size", 100))),
-                  "return_quicklook": "false"}
+                  "return_quicklook": "true" if self.quicklooks else "false"}
         if level:
             params["processing_levels"] = [level]
         return params
@@ -640,9 +647,13 @@ class KuvaProductsProvider(Provider):
             "kuva:available_processing_levels": item.get("available_processing_levels"),
             "kuva:qc_passed": item.get("qc_passed"),
         }
+        assets = {}
+        if item.get("quicklookJPG"):
+            assets["quicklook"] = {"href": "data:image/jpeg;base64," + item["quicklookJPG"], "type": "image/jpeg",
+                                   "roles": ["thumbnail"]}
         return {"type": "Feature", "stac_version": "1.0.0", "id": item["id"],
                 "collection": level, "geometry": mapping(geom) if geom else None,
-                "bbox": list(geom.bounds) if geom else None, "properties": props, "assets": {}, "links": []}
+                "bbox": list(geom.bounds) if geom else None, "properties": props, "assets": assets, "links": []}
 
     def list_collections(self) -> pd.DataFrame:
         return pd.DataFrame([{"id": c, "title": f"Kuva Sense products, processing level {c}"}

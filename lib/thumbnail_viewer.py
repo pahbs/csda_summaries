@@ -55,7 +55,7 @@ TEMPLATE = Path(__file__).with_name("thumbnail_viewer_template.html")
 SOURCES = {
     "hydrosat": dict(vendor="Hydrosat", constellation="VanZyl", provider="hydrosat", collections=["vz-l1b", "vz-l1b-night"],
                      assets=["THUMBNAIL", "PREVIEW"]),
-    "kuva": dict(vendor="Kuva Space", constellation="Hyperfield", provider="kuva", collections=None, assets=[]),
+    "kuva": dict(vendor="Kuva Space", constellation="Hyperfield", provider="kuva", collections=["L1C"], assets=["quicklook"]),
     "satellogic": dict(vendor="Satellogic", constellation="Aleph-1", provider="satellogic", collections=["quickview-visual"],
                        assets=["preview", "thumbnail"]),
     "legion": dict(vendor="Vantor", constellation="Legion", provider="vantor", collections=["lg01", "lg02", "lg03", "lg04", "lg05", "lg06"],
@@ -95,6 +95,8 @@ def _matches(found: pd.DataFrame, row, site_geom) -> tuple:
 
 def _search(source: dict, site, date: str) -> pd.DataFrame:
     day = pd.Timestamp(date)
+    if source["provider"] == "kuva":
+        multistac.get_provider("kuva").quicklooks = True       # Kuva sends its previews inside the search results
     found = multistac.search(site, f"{day - pd.Timedelta(days=1):%Y-%m-%d}", f"{day + pd.Timedelta(days=1):%Y-%m-%d}",
                              {source["provider"]: source["collections"]}, include_assets=True, compact=False, progress=False,
                              max_workers=2).gdf
@@ -104,6 +106,8 @@ def _search(source: dict, site, date: str) -> pd.DataFrame:
 # --- images -----------------------------------------------------------------------------------------------------------------
 
 def _get(session, url: str, headers: dict) -> Optional[bytes]:
+    if url.startswith("data:"):                              # inline in the catalog item (Kuva's quicklooks): no download
+        return base64.b64decode(url.split(",", 1)[1])
     signed = "X-Amz-" in url or "Signature=" in url        # a signed link carries its own access; a login header would break it
     for _ in range(3):
         try:
@@ -144,13 +148,15 @@ def _decode(data: bytes, geometry) -> Optional[tuple]:
     return (image.crop(filled) if filled else image), tuple(geometry.bounds), False
 
 
-def _compose(pieces: List[tuple], extent: tuple, longest: int) -> Optional[Image.Image]:
-    """Place images by their lon/lat bounds on one canvas over `extent`, at the finest resolution available up to `longest` px."""
+def _compose(pieces: List[tuple], extent: tuple, longest: int, enlarge: bool = False) -> Optional[Image.Image]:
+    """Place images by their lon/lat bounds on one canvas over `extent`, at the finest resolution available up to `longest` px.
+    With `enlarge`, a coarse preview is also scaled up to `longest` px (the site close-up from Kuva's 128 px quicklooks would
+    otherwise be a few pixels, too small to draw the site outline on)."""
     w, s, e, n = extent
     shrink = np.cos(np.radians((s + n) / 2))                  # a degree of longitude is shorter away from the equator
     finest = min((b[3] - b[1]) / im.height for im, b, _ in pieces)
     width, height = (e - w) * shrink / finest, (n - s) / finest
-    scale = min(1.0, longest / max(width, height))
+    scale = longest / max(width, height) if enlarge else min(1.0, longest / max(width, height))
     width, height = max(1, round(width * scale)), max(1, round(height * scale))
     canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     for image, (bw, bs, be, bn), _ in reversed(pieces):        # the item covering most of the site last, on top
@@ -203,7 +209,7 @@ def preview(source: dict, session, headers: dict, row, site, found: pd.DataFrame
     pieces = []
     for _, item in items.iterrows():
         href = next((item.get(f"asset_{a}_href") for a in source["assets"]
-                     if isinstance(item.get(f"asset_{a}_href"), str) and item.get(f"asset_{a}_href").startswith("http")), None)
+                     if isinstance(item.get(f"asset_{a}_href"), str) and item.get(f"asset_{a}_href").startswith(("http", "data:"))), None)
         if not href:
             continue
         data = _get(session, href, headers)
@@ -213,7 +219,7 @@ def preview(source: dict, session, headers: dict, row, site, found: pd.DataFrame
     if not pieces:
         return out
     extent = _site_extent(site_geom)
-    crop = _compose(pieces, extent, CROP_PX)
+    crop = _compose(pieces, extent, CROP_PX, enlarge=True)
     whole_extent = (min(b[0] for _, b, _ in pieces), min(b[1] for _, b, _ in pieces),
                     max(b[2] for _, b, _ in pieces), max(b[3] for _, b, _ in pieces))
     whole = _compose(pieces, whole_extent, WHOLE_PX)
