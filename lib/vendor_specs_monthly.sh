@@ -1,6 +1,6 @@
 #!/bin/bash
-# Monthly refresh of the vendor specs page's revisit (cron on forest202: 0 5 3 * *, the 3rd at 5 am, after the 3 am
-# archive density refresh has the month just ended):
+# Monthly refresh of the vendor specs page's revisit (cron on forest202: 0 9 3 * *, the 3rd at 9 am, after the daily
+# archive density refresh, which starts at 1:30 am and ends by about 8, has counted the month just ended):
 #   1. lib/orbits.py: CelesTrak's orbital elements and satellite catalog, a year of passes for every tracked satellite
 #      (~20 min; writes specs/tracked_satellites.csv)
 #   2. lib/vendor_specs_monthly.py: rebuilds html/vendor_specs.html (tracked revisit, satellites acquiring in the last

@@ -289,7 +289,10 @@ def _save_text(path: Path, text: str) -> None:
 def fetch_stats(vendor: str = "superdove", refresh: int = REFRESH_MONTHS, workers: int = 3, cell: float = CELL_DEG) -> None:
     """SuperDove, Dove-R, Dove-Classic: monthly counts per land cell from Planet's stats, one request per land cell (about 96,000
     at 0.5 degrees) for the whole archive.
-    Saved as STORE/<vendor>/cells.pkl (cell, month, n) and totals.json; later runs ask only for the last `refresh` months."""
+    Saved as STORE/<vendor>/cells.pkl (cell, month, n) and totals.json; later runs ask only for the last `refresh` months.
+    A store with days counted (cells_days.pkl: SuperDove) asks by day instead and saves both from the same requests: the
+    days summed by month are Planet's monthly counts exactly, and the days with scenes are cells_days.pkl's d (so the
+    separate `days` pass, fetch_stats_days, is only needed to count a store's days for the first time)."""
     from concurrent.futures import ThreadPoolExecutor, as_completed
     folder = STORE / vendor
     folder.mkdir(parents=True, exist_ok=True)
@@ -306,25 +309,38 @@ def fetch_stats(vendor: str = "superdove", refresh: int = REFRESH_MONTHS, worker
     instrument = _planet_filter(vendor)
     session = _planet_session()
     columns = int(360 / cell)
+    days_path, days_done_path = folder / "cells_days.pkl", folder / "cells_days_done.json"
+    with_days = days_path.exists()
+    old_days = pd.read_pickle(days_path) if with_days else None
 
     def one(c):
         r, k = divmod(c, columns)
         lon, lat = -180 + k * cell, 90 - r * cell
         ring = [[lon, lat], [lon + cell, lat], [lon + cell, lat - cell], [lon, lat - cell], [lon, lat]]
         geo = [{"type": "GeometryFilter", "field_name": "geometry", "config": {"type": "Polygon", "coordinates": [ring]}}]
-        return c, _planet_stats(session, instrument + geo, start, end)
+        if not with_days:
+            return c, _planet_stats(session, instrument + geo, start, end), {}
+        by_day = pd.Series(_planet_stats(session, instrument + geo, start, end, interval="day"), dtype="int64")
+        by_day = by_day[by_day > 0]
+        by_month = by_day.groupby(by_day.index.str[:7])
+        return c, by_month.sum().to_dict(), by_month.size().to_dict()
 
     todo = [c for c in land_cells(cell) if c not in done]
     print(f"{vendor}: {len(todo)} cells to count from {start}", flush=True)
-    new, started = [], time.time()
+    new, new_days, started = [], [], time.time()
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for i, future in enumerate(as_completed([pool.submit(one, c) for c in todo]), 1):
-            c, counts = future.result()
+            c, counts, days = future.result()
             new += [(c, m, n) for m, n in counts.items() if n]
+            new_days += [(c, m, d) for m, d in days.items()]
             done.add(c)
             if i % 500 == 0 or i == len(todo):   # checkpoint, so a stopped run resumes
                 table = pd.concat([old[~(old.month >= start)] if complete else old, pd.DataFrame(new, columns=["cell", "month", "n"])])
                 _save(table.drop_duplicates(["cell", "month"], keep="last"), path)
+                if with_days:
+                    table = pd.concat([old_days[~(old_days.month >= start)] if complete else old_days,
+                                       pd.DataFrame(new_days, columns=["cell", "month", "d"])])
+                    _save(table.drop_duplicates(["cell", "month"], keep="last"), days_path)
                 _save_text(done_path, json.dumps({"complete": i == len(todo) or complete, "cells": [] if i == len(todo) else sorted(done)}))
                 print(f"{vendor}: {i} of {len(todo)} cells, {time.time() - started:.0f} s", flush=True)
     totals = {m: {"n": n} for m, n in _planet_stats(session, instrument, every[0], end).items()}
@@ -332,7 +348,9 @@ def fetch_stats(vendor: str = "superdove", refresh: int = REFRESH_MONTHS, worker
     for m, n in clear.items():
         totals.setdefault(m, {"n": 0})["clear"] = n
     (folder / "totals.json").write_text(json.dumps(totals))
-    print(f"{vendor} done", flush=True)
+    if with_days:
+        _save_text(days_done_path, json.dumps({"complete": True, "cells": []}))
+    print(f"{vendor} done" + (" (with days)" if with_days else ""), flush=True)
 
 
 def fetch_stats_days(vendor: str = "superdove", workers: int = 3, cell: float = CELL_DEG, refresh: int = REFRESH_MONTHS) -> None:

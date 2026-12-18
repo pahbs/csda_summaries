@@ -1,8 +1,8 @@
 #!/bin/bash
 # Daily refresh of the Earth Observation Archive Density page (html/archive_density.html). Cron on forest202, started at
-# 3 am right after the first look (one line, so the two never search the same vendor APIs at once):
+# 1:30 am right after the first look (one line, so the two never search the same vendor APIs at once):
 #
-#   0 3 * * * /home/pmontesa/code/csda_summaries/lib/first_look_daily.sh; /home/pmontesa/code/csda_summaries/lib/archive_density_daily.sh
+#   30 1 * * * /home/pmontesa/code/csda_summaries/lib/first_look_daily.sh; /home/pmontesa/code/csda_summaries/lib/archive_density_daily.sh
 #
 # 1. Fetch:   every constellation in archive_density.VENDORS searches its last 3 months again (new and late acquisitions),
 #             all side by side. SuperDove (and Dove-R / Dove-Classic, until counted) then recount their days; Landsat,
@@ -32,7 +32,7 @@ step() {   # step <command> [vendor]: one archive_density.py step, logged to <co
 say "start on $(hostname)"
 for v in $("$PYTHON" -c 'import archive_density as a; print(*a.VENDORS)' 2>/dev/null); do
     case $v in
-        superdove)         (step fetch $v && step days $v && step satellites $v) & ;;
+        superdove)         (step fetch $v && step satellites $v) & ;;   # fetch counts the days too (one request per cell)
         dover|doveclassic) (step fetch $v && step days $v) & ;;   # retired in 2022: return at once once counted
         landsat|sentinel2) (step fetch $v && step satellites $v) & ;;
         *)                 step fetch $v & ;;
