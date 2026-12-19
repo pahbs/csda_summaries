@@ -127,6 +127,14 @@ button.action:focus-visible, select:focus-visible { outline: 2px solid var(--ink
   white-space: nowrap; background: color-mix(in srgb, var(--c) 14%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent); }
 .cpill i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: 0 0 auto; }
 .cpill b { font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.btabs { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 6px 0 4px; border-bottom: 1px solid var(--grid); }   /* By band: one tab per constellation */
+.btab { font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 6px; margin-bottom: -1px; cursor: pointer;
+  background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ink-2); white-space: nowrap; border-radius: 6px 6px 0 0; }
+.btab:hover { background: var(--surface-2); color: var(--ink); }
+.btab:focus-visible { outline: 2px solid var(--ink-3); outline-offset: -2px; }
+.btab[aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--c, var(--ink)); }
+.btab i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--ink-3)); flex: 0 0 auto; }
+.btab b { font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .subtitle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; font-size: 14px; }
 .pill { display: inline-block; padding: 1px 10px; border-radius: 999px; line-height: 1.5; }
 .pill.site { background: color-mix(in srgb, currentColor 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 22%, transparent); }
@@ -195,10 +203,11 @@ details.methods li { margin: 6px 0; color: var(--ink-2); font-size: 13px; max-wi
 </div>
 
 <div class="card" id="card-band">
-  <div class="card-head"><h2>By band</h2><div class="cpills" id="p-band" aria-label="Constellations in these box plots"></div></div>
+  <div class="card-head"><h2>By band</h2></div>
   <div class="subtitle" id="t-band"></div>
-  <p class="note">Difference in every band at this site, for the constellations chosen, as box plots: the box holds the middle 50% of scenes (25th to 75th percentile), the line in it is the median and the whiskers reach the 10th and 90th percentiles. Gray shading marks ±5% and ±10% (percent view).</p>
-  <div class="chart" id="ch-band"></div>
+  <p class="note">Difference in every band at this site as box plots: the box holds the middle 50% of scenes (25th to 75th percentile), the line in it is the median and the whiskers reach the 10th and 90th percentiles. Gray shading marks ±5% and ±10% (percent view). Each tab shows one constellation, with the same bands in the same rows and the same scale, so switching tabs compares constellations directly; All pools the constellations chosen. A band a constellation lacks is left empty. The number at the right is the scenes in each box.</p>
+  <div class="btabs" id="p-band" role="tablist" aria-label="Constellation shown in the By band box plots"></div>
+  <div class="chart" id="ch-band" role="tabpanel" aria-labelledby="p-band"></div>
 </div>
 
 <div class="filters bandbar">
@@ -310,7 +319,7 @@ const net = (c) => (SITES[c] ? SITES[c].network : 'RadCalNet').replace(' (pendin
 const CAVEATS = {"caveat-erus": "Sioux Falls (USGS EROS) is instrumented but does not yet publish reflectance to RadCalNet, so its scenes show without a RadCalNet line and the difference charts stay empty until those files appear. Unlike the other sites it is a tall-grass field that changes through the season. Its point comes from the CSDA eval sites list until RadCalNet gives the tower's own coordinates.", "caveat-aoc": "AERONET-OC sites are water platforms. The reference is water-leaving reflectance, π × normalized water-leaving radiance (Lwn) ÷ the solar irradiance at the top of the atmosphere, at the radiometer's dozen or so wavelengths joined by straight lines between them, so a band that falls between them is approximate. A satellite's surface reflectance over water also holds sun and sky glint and light scattered from nearby land, so a positive difference is expected, largest in the red and near infrared where water is nearly black. Landsat's and Sentinel-2's products here are their land surface reflectance (LaSRC and Sen2Cor), not water products, so over water they miss by much more in relative terms (Landsat often reads low, sometimes below zero; Sentinel-2 high); the reflectance difference (not percent) is the fairer view. The window is the median of a 120 m square, which keeps the platform and its shadow out. Each site's principal investigator asks to know how the data are used.", "caveat-hyp": "HYPERNETS masts measure surface reflectance at 20 to 30° from nadir in several directions; the reference is the mean of the views closest to nadir in each sequence. Forest and crop sites change through the season and with sun angle, so compare scenes close in date, and expect differences from the satellites' own viewing angles. Only quality-checked sequences from the public releases are used (to late 2025).", "caveat-rvus": "Railroad Valley's window is the full 1 km square. RadCalNet's playa measurement is nadir, while PlanetScope views up to about 5° off nadir; check the difference by satellite and over time before reading it as calibration."};
 
 // ---------------------------------------------------------------- state (kept in the address, so a view can be shared)
-const DEF = {site: 'RVUS', group: '', level: 'S', band: 'red', minclear: '0.99', metric: 'pct', from: '', to: ''};
+const DEF = {site: 'RVUS', group: '', level: 'S', band: 'red', minclear: '0.99', metric: 'pct', from: '', to: '', bandcon: ''};   // bandcon: the By band tab ('' = All)
 const state = Object.assign({}, DEF);
 new URLSearchParams(location.hash.slice(1)).forEach((v, k) => { if (k in DEF) state[k] = v; });
 if (!SITES[state.site]) state.site = DEF.site;
@@ -379,15 +388,19 @@ function views(site) {
     const x = rs.map((r) => r.d).sort(d3.ascending), dates = rs.map((r) => r.date).sort();
     return {sensor, constellation: rs[0].constellation, n: rs.length, median: q(x, 0.5), q1: q(x, 0.25), q3: q(x, 0.75), p10: q(x, 0.1), p90: q(x, 0.9), first: dates[0].slice(0, 10), last: dates[dates.length - 1].slice(0, 10)};
   }).sort((x, y) => y.n - x.n || d3.ascending(x.sensor, y.sensor));
-  const byBand = BANDS.map((k) => {
-    const x = kept.filter((r) => r.sat[k] != null && r.ref[k] != null).map((r) => diffOf(r.sat[k], r.ref[k])).filter((v) => v != null).sort(d3.ascending);
-    return x.length ? {band: k, n: x.length, median: q(x, 0.5), q1: q(x, 0.25), q3: q(x, 0.75), p10: q(x, 0.1), p90: q(x, 0.9)} : null;
-  }).filter(Boolean);
+  const bandStats = (rs) => BANDS.map((k) => {
+    const x = rs.filter((r) => r.sat[k] != null && r.ref[k] != null).map((r) => diffOf(r.sat[k], r.ref[k])).filter((v) => v != null).sort(d3.ascending);
+    return x.length ? {band: k, n: x.length, median: q(x, 0.5), q1: q(x, 0.25), q3: q(x, 0.75), p10: q(x, 0.1), p90: q(x, 0.9)} : {band: k, n: 0};
+  });
+  const byBand = bandStats(kept).filter((r) => r.n);
   const daily = site.daily.filter((r) => r[(lv === 'S' ? 'ref_' : 'toa_') + b] != null && (!from || r.date >= from) && (!to || r.date <= to));
   // the constellations behind the By band box plots: scenes with a difference in at least one band
   const bandCons = d3.rollups(kept.filter((r) => BANDS.some((k) => r.sat[k] != null && r.ref[k] != null && diffOf(r.sat[k], r.ref[k]) != null)),
     (rs) => rs.length, (r) => r.constellation).sort((x, y) => colorIdx(x[0]) - colorIdx(y[0]));
-  return {inLevel, inGroup, groups, otherOnly, bands, sel, matched: m, summary, bySensor, byBand, bandCons, daily};
+  // the By band tabs: each constellation's own box plots, on the bands any of them has (the same rows in every tab)
+  const bandRows = byBand.map((r) => r.band);
+  const byBandCon = Object.fromEntries(bandCons.map(([c]) => [c, bandStats(kept.filter((r) => r.constellation === c)).filter((r) => bandRows.includes(r.band))]));
+  return {inLevel, inGroup, groups, otherOnly, bands, sel, matched: m, summary, bySensor, byBand, bandCons, byBandCon, daily};
 }
 const colorIdx = (c) => { const i = ORDER.indexOf(c); return i < 0 ? 99 : i; };
 
@@ -789,7 +802,7 @@ function rangeChart(el, rows, keyOf, labelOf, colorFor, rowH, labelW, tipHtml, s
   // box plots: box = 25th to 75th percentile, line = median, whiskers = 10th to 90th percentile
   const [x0, x1] = x.range(), cx = (v) => Math.max(x0, Math.min(x1, x(v)));
   const bh = Math.min(12, Math.max(7, y.bandwidth() * 0.72)), cap = bh * 0.55;
-  const box = f.g.selectAll('g.box').data(rows).join('g').attr('class', 'box').attr('transform', (r) => `translate(0,${mid(r)})`);
+  const box = f.g.selectAll('g.box').data(rows.filter((r) => r.n)).join('g').attr('class', 'box').attr('transform', (r) => `translate(0,${mid(r)})`);
   box.append('line').attr('class', 'whisk').attr('x1', (r) => cx(r.p10)).attr('x2', (r) => cx(r.q1)).style('stroke', colorFor);
   box.append('line').attr('class', 'whisk').attr('x1', (r) => cx(r.q3)).attr('x2', (r) => cx(r.p90)).style('stroke', colorFor);
   box.filter((r) => x(r.p10) >= x0).append('line').attr('class', 'whisk').attr('x1', (r) => x(r.p10)).attr('x2', (r) => x(r.p10)).attr('y1', -cap / 2).attr('y2', cap / 2).style('stroke', colorFor);
@@ -803,7 +816,7 @@ function rangeChart(el, rows, keyOf, labelOf, colorFor, rowH, labelW, tipHtml, s
   box.filter((r) => x(r.median) > x1 || x(r.median) < x0).append('path')
     .attr('d', (r) => x(r.median) > x1 ? `M${x1 - 8},${-bh / 2 - 2}L${x1},0L${x1 - 8},${bh / 2 + 2}Z` : `M${x0 + 8},${-bh / 2 - 2}L${x0},0L${x0 + 8},${bh / 2 + 2}Z`)
     .style('fill', 'var(--ink)');
-  f.g.selectAll('text.n').data(rows).join('text').attr('x', f.iw + 6).attr('y', mid).attr('dy', '0.35em').text((r) => r.n);
+  f.g.selectAll('text.n').data(rows).join('text').attr('x', f.iw + 6).attr('y', mid).attr('dy', '0.35em').text((r) => r.n || '–');
   f.g.selectAll('rect.hit').data(rows).join('rect').attr('x', -labelW).attr('y', (r) => y(keyOf(r))).attr('width', f.iw + labelW + 30).attr('height', y.bandwidth())
     .style('fill', 'transparent').on('pointermove', (ev, r) => showTip(ev, tipHtml(r))).on('pointerleave', hideTip);
 }
@@ -824,14 +837,31 @@ function drawSat(v) {
 }
 function drawBand(v) {
   subtitle($('t-band'), '{level} difference by band', v, false);
-  $('p-band').replaceChildren(...v.bandCons.map(([c, n]) => {
-    const e = document.createElement('span'); e.className = 'cpill'; e.style.setProperty('--c', colorOf(c));
-    e.title = `${c}: ${n} scene${n === 1 ? '' : 's'} in these box plots`;
-    e.append(document.createElement('i'), c + ' ', Object.assign(document.createElement('b'), {textContent: n}));
+  const cons = v.bandCons.map(([c]) => c), con = cons.includes(state.bandcon) ? state.bandcon : '';
+  const tabs = [['', 'All', d3.sum(v.bandCons, (x) => x[1])], ...v.bandCons.map(([c, n]) => [c, c, n])];
+  $('p-band').replaceChildren(...tabs.map(([c, label, n]) => {
+    const e = document.createElement('button'); e.type = 'button'; e.className = 'btab'; e.setAttribute('role', 'tab');
+    e.setAttribute('aria-selected', c === con ? 'true' : 'false'); e.tabIndex = c === con ? 0 : -1; e.dataset.con = c;
+    if (c) e.style.setProperty('--c', colorOf(c));
+    e.title = `${c || 'All constellations chosen'}: ${n} scene${n === 1 ? '' : 's'} in these box plots`;
+    e.append(document.createElement('i'), label, Object.assign(document.createElement('b'), {textContent: n}));
+    e.addEventListener('click', () => setState({bandcon: c}));
     return e;
   }));
-  rangeChart($('ch-band'), v.byBand, (r) => r.band, (r) => LABEL[r.band], (r) => BAND_COLOR[r.band], 26, 84,
-    (r) => `<b>${esc(LABEL[r.band])}</b><br>median <b>${dfmt(r.median)}</b><br>${spread(r)}<br><span class="m">${r.n} scenes</span>`, null, [-25, 25]);
+  // arrow keys move between tabs
+  $('p-band').onkeydown = (ev) => {
+    const all = [...$('p-band').querySelectorAll('.btab')], i = all.indexOf(document.activeElement);
+    if (i < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(ev.key)) return;
+    ev.preventDefault();
+    const j = ev.key === 'Home' ? 0 : ev.key === 'End' ? all.length - 1 : (i + (ev.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
+    setState({bandcon: all[j].dataset.con}); $('p-band').querySelector(`.btab[data-con="${CSS.escape(all[j].dataset.con)}"]`).focus();
+  };
+  const rows = con ? v.byBandCon[con] : v.byBand;
+  // one x scale for every tab (reflectance units; the percent view is fixed at ±25%), so the tabs compare directly
+  const scaleRows = [...v.byBand, ...Object.values(v.byBandCon).flat()].filter((r) => r.n);
+  rangeChart($('ch-band'), rows, (r) => r.band, (r) => LABEL[r.band], (r) => BAND_COLOR[r.band], 26, 84,
+    (r) => r.n ? `<b>${esc(LABEL[r.band])}</b>${con ? ` · ${esc(con)}` : ''}<br>median <b>${dfmt(r.median)}</b><br>${spread(r)}<br><span class="m">${r.n} scenes</span>`
+      : `<b>${esc(LABEL[r.band])}</b><br><span class="m">${esc(con)} has no scenes with a difference in this band</span>`, scaleRows, [-25, 25]);
 }
 function drawCatalog(site) {
   subtitle($('t-cat'), 'What CSDA holds', null, false);
