@@ -15,12 +15,14 @@ import fcntl
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 DATA_REPO = Path(os.environ.get("CSDA_DATA_REPO", REPO.parent / "csda_summaries_data"))
 DATA_URL = "https://pahbs.github.io/csda_summaries_data/"
 REMOTE = "git@github.com:pahbs/csda_summaries_data.git"
+PUSH_TRIES, PUSH_WAIT = 3, 300   # a failed push is tried twice more, five minutes apart
 
 README = """# CSDA Summaries: page data
 
@@ -80,7 +82,15 @@ def _push(message: str) -> None:
     if "main" in _git("branch", "--list", "main"):
         _git("branch", "-q", "-D", "main")
     _git("branch", "-q", "-m", "main")
-    subprocess.run(["git", "-C", str(DATA_REPO), "push", "-q", "-f", "origin", "main"], check=True)
+    for attempt in range(PUSH_TRIES):   # GitHub's ssh port sometimes times out for a few minutes
+        try:
+            subprocess.run(["git", "-C", str(DATA_REPO), "push", "-q", "-f", "origin", "main"], check=True)
+            break
+        except subprocess.CalledProcessError:
+            if attempt == PUSH_TRIES - 1:
+                raise
+            print(f"push failed; trying again in {PUSH_WAIT // 60} minutes", flush=True)
+            time.sleep(PUSH_WAIT)
     _git("gc", "-q", "--prune=now")   # drop the replaced commit locally too
     print(f"pushed to {REMOTE}; live at {DATA_URL} after the Pages build")
 

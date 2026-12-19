@@ -53,7 +53,7 @@ csda:
   fields_extension: true
   # multistac_download: CSDA download API, Earthdata Login ([EarthData] in the INI)
   download: {type: csda_api, url: https://csdap.earthdata.nasa.gov}
-  search: {page_size: 250, max_concurrency: 6, timeout: 120}
+  search: {page_size: 250, max_concurrency: 2, timeout: 120}   # 2, not 6: CSDA's request limits (12/2026)
   geometry: intersects
   filter_mode: query
   default_collections: [satellogic, planet, airbus-optical, maxar-legion]

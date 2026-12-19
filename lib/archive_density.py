@@ -404,9 +404,10 @@ PLATFORMS = {"landsat": ["landsat-8", "landsat-9"], "sentinel2": ["sentinel-2a",
 FIRST_LOOK_PLANET = Path("/explore/nobackup/people/pmontesa/multistac/first_look_cache/planet/results.pkl")
 
 
-def fetch_satellites(vendor: str, workers: int = 4) -> None:
+def fetch_satellites(vendor: str, workers: int = 4, refresh: int = REFRESH_MONTHS) -> None:
     """Which satellites collected each month, for the counted stores (no item list to read sensors from). Saved as
     STORE/<vendor>/satellites.json {month: {satellite: catalog items}}; the page counts satellites from it, not items.
+    Only the last `refresh` months are asked again (the whole history when there is no file yet); older months are kept.
     Landsat / Sentinel-2: Earth Search item counts per platform. SuperDove: Planet's stats per satellite ID (PSB.SD); the
     IDs to ask about are those already seen (this file, the first look's Planet results), and a month whose satellites
     add up to fewer scenes than its total is reported, as some satellite is then missing from the list."""
@@ -414,7 +415,9 @@ def fetch_satellites(vendor: str, workers: int = 4) -> None:
     import requests
     every, end = months(VENDORS[vendor].get("start", START)), f"{pd.Timestamp.today():%Y-%m-%d}"
     path = STORE / vendor / "satellites.json"
-    out: Dict[str, Dict[str, int]] = {m: {} for m in every}
+    kept = json.loads(path.read_text()).get("months", {}) if path.exists() else {}
+    recent = every[-refresh:] if kept else every
+    out: Dict[str, Dict[str, int]] = {m: ({} if m in recent else dict(kept.get(m, {}))) for m in every}
     if vendor in PLATFORMS:
         def one(job):
             month, platform = job
@@ -432,7 +435,7 @@ def fetch_satellites(vendor: str, workers: int = 4) -> None:
                 time.sleep(2 ** attempt)
             raise RuntimeError(f"Earth Search count failed for {month} {platform}")
         with ThreadPoolExecutor(max_workers=workers) as pool:
-            for month, platform, n in pool.map(one, [(m, p) for m in every for p in PLATFORMS[vendor]]):
+            for month, platform, n in pool.map(one, [(m, p) for m in recent for p in PLATFORMS[vendor]]):
                 if n:
                     out[month][platform] = n
     elif vendor == "superdove":
@@ -444,11 +447,11 @@ def fetch_satellites(vendor: str, workers: int = 4) -> None:
         instrument = _planet_filter(vendor)
         session = _planet_session()
         one = lambda sat: (sat, _planet_stats(session, instrument + [{"type": "StringInFilter", "field_name": "satellite_id",
-                                                                        "config": [sat]}], every[0], end))
+                                                                        "config": [sat]}], recent[0], end))
         with ThreadPoolExecutor(max_workers=workers) as pool:
             for sat, counts in pool.map(one, sorted(ids)):
                 for month, n in counts.items():
-                    if n and month in out:
+                    if n and month in recent:
                         out[month][sat] = n
         totals = json.loads((STORE / vendor / "totals.json").read_text())
         short = {m: (sum(out[m].values()), totals[m]["n"]) for m in every if m in totals and sum(out[m].values()) < totals[m]["n"]}
