@@ -3,7 +3,8 @@
 #
 #   0 3 * * * /home/pmontesa/code/csda_summaries/lib/reference_reflectance_daily.sh
 #
-# The comparison pipeline is in $RCN (rcn_pipeline.py, rcn_networks.py, rcn_public.py):
+# The comparison pipeline's code is in $CODE (repository reference_reflectance: rcn_pipeline.py, rcn_networks.py,
+# rcn_public.py, rcn_hyper.py, fetch/); its data and results in $RCN (RCN_DATA):
 # 1. RadCalNet: new files from the RadCalNet portal (get_radcalnet.py; credentials [RadCalNet]), then parsed.
 # 2. AERONET-OC: NASA's bulk files, downloaded only when rebuilt (Sundays); then the network tables (HYPERNETS' Zenodo
 #    releases are fixed versions, downloaded by hand: get_hypernets.sh).
@@ -19,6 +20,8 @@
 # One run at a time. Logs: $RCN/logs/<date>/ (run.log, then one per step), kept 60 days.
 set -u
 RCN=/explore/nobackup/people/pmontesa/radcalnet_compare
+CODE=/home/pmontesa/code/reference_reflectance
+export RCN_DATA=$RCN
 REPO=/home/pmontesa/code/csda_summaries
 PY12=/panfs/ccds02/app/modules/jupyter/ilab/pytorch-kernel-current/bin/python3.12
 PY=/panfs/ccds02/app/modules/jupyter/ilab/tensorflow-kernel/bin/python
@@ -37,19 +40,19 @@ step() {   # step <name> <command...>: logged to <name>.log
 
 say "start on $(hostname)"
 cd "$RCN" || exit 1
-step radcalnet_get $PY12 -u get_radcalnet.py /explore/nobackup/projects/CSDA_eval/data/radcalnet
-step radcalnet $PY12 -u rcn_pipeline.py radcalnet
-step aeronet_get bash /explore/nobackup/projects/CSDA_eval/data/aeronet_oc/get_aeronet_oc.sh
-step networks $PY12 -u rcn_pipeline.py networks
-if step search $PY12 -u rcn_pipeline.py search; then
-    step extract $PY12 -u rcn_pipeline.py extract 8
-    step extract_toa $PY12 -u rcn_pipeline.py extract_toa 8
-    step hyper_extract $PY12 -u rcn_hyper.py extract 8
+step radcalnet_get $PY12 -u $CODE/get_radcalnet.py /explore/nobackup/projects/CSDA_eval/data/radcalnet
+step radcalnet $PY12 -u $CODE/rcn_pipeline.py radcalnet
+step aeronet_get bash $CODE/fetch/get_aeronet_oc.sh
+step networks $PY12 -u $CODE/rcn_pipeline.py networks
+if step search $PY12 -u $CODE/rcn_pipeline.py search; then
+    step extract $PY12 -u $CODE/rcn_pipeline.py extract 8
+    step extract_toa $PY12 -u $CODE/rcn_pipeline.py extract_toa 8
+    step hyper_extract $PY12 -u $CODE/rcn_hyper.py extract 8
 fi
-step public_search $PY12 -u rcn_public.py search 30 && step public_extract $PY12 -u rcn_public.py extract 16
-step compare $PY12 -u rcn_pipeline.py compare || { say "not published"; exit 1; }
-step export $PY12 -u rcn_pipeline.py export || { say "not published"; exit 1; }
-step rsr $PY12 -u rcn_pipeline.py rsr
+step public_search $PY12 -u $CODE/rcn_public.py search 30 && step public_extract $PY12 -u $CODE/rcn_public.py extract 16
+step compare $PY12 -u $CODE/rcn_pipeline.py compare || { say "not published"; exit 1; }
+step export $PY12 -u $CODE/rcn_pipeline.py export || { say "not published"; exit 1; }
+step rsr $PY12 -u $CODE/rcn_pipeline.py rsr
 cd "$REPO/lib" || exit 1
 step build $PY -u reference_reflectance.py build || { say "not published"; exit 1; }
 [ "${1:-}" = --no-push ] && { say "built, not pushed (--no-push)"; exit 0; }

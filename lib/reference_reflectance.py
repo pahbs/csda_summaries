@@ -1,8 +1,8 @@
 """Reference Site Reflectance Check: html/reference_reflectance.html.
 
 Satellite reflectance against instrumented reference sites (RadCalNet, HYPERNETS land masts, AERONET-OC
-water platforms), scene by scene. The matchups come from the RadCalNet comparison pipeline on ADAPT
-(/explore/nobackup/people/pmontesa/radcalnet_compare: rcn_pipeline.py, rcn_networks.py, rcn_maxar.py), whose export step
+water platforms), scene by scene. The matchups come from the comparison pipeline (code: repository reference_reflectance,
+~/code/reference_reflectance; data and results on ADAPT: /explore/nobackup/people/pmontesa/radcalnet_compare), whose export step
 writes dash_matchups.json, dash_reference.json, dash_catalog.json and dash_sites.json. This builder splits them into one
 small file per site in the data repository (reference_reflectance/<site>.json, read by the page when the site is picked)
 and writes the page with the site list, band metadata and methods.

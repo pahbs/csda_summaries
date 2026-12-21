@@ -131,7 +131,7 @@ the interactive map.
 | Vendor Archive First Look | Automatic, every day at 1:30 am on ADAPT (`lib/first_look_daily.sh`, cron). By hand: `python lib/first_look_daily.py` |
 | Thumbnails of candidates | `notebooks/thumbnail_viewer.ipynb` (private page on ADAPT) |
 | Earth Observation Archive Density | Automatic, daily from 1:30 am on ADAPT, right after the first look (published by about 8 am) (`lib/archive_density_daily.sh`, cron). By hand: `lib/archive_density_daily.sh` |
-| Reference Site Reflectance Check | Automatic, every day at 3 am on ADAPT (`lib/reference_reflectance_daily.sh`, cron): new RadCalNet, AERONET-OC, CSDA, Landsat and Sentinel-2 data through the pipeline in `/explore/nobackup/people/pmontesa/radcalnet_compare`. By hand: `lib/reference_reflectance_daily.sh [--no-push]` |
+| Reference Site Reflectance Check | Automatic, every day at 3 am on ADAPT (`lib/reference_reflectance_daily.sh`, cron): new RadCalNet, AERONET-OC, CSDA, Landsat and Sentinel-2 data through the pipeline (code in the `reference_reflectance` repository, `~/code/reference_reflectance`; data in `/explore/nobackup/people/pmontesa/radcalnet_compare`). By hand: `lib/reference_reflectance_daily.sh [--no-push]` |
 | Data tracking pages | `notebooks/airbus_order_tracking.ipynb`, `notebooks/vantor_legion_supp_tracking.ipynb` |
 | Footprints map | `notebooks/footprint_CSDA_eval_all_data.ipynb` |
 
