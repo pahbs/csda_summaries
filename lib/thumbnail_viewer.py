@@ -55,7 +55,9 @@ TEMPLATE = Path(__file__).with_name("thumbnail_viewer_template.html")
 SOURCES = {
     "hydrosat": dict(vendor="Hydrosat", constellation="VanZyl", provider="hydrosat", collections=["vz-l1b", "vz-l1b-night"],
                      assets=["THUMBNAIL", "PREVIEW"]),
-    "kuva": dict(vendor="Kuva Space", constellation="Hyperfield", provider="kuva", collections=["L1C"], assets=["quicklook"]),
+    # Kuva: one quicklook per capture, the same at every level: L1C, else L1B (some captures are only at L1B)
+    "kuva": dict(vendor="Kuva Space", constellation="Hyperfield", provider="kuva", collections=["L1C"], fallback=["L1B"],
+                 assets=["quicklook"]),
     "satellogic": dict(vendor="Satellogic", constellation="Aleph-1", provider="satellogic", collections=["quickview-visual"],
                        assets=["preview", "thumbnail"]),
     "legion": dict(vendor="Vantor", constellation="Legion", provider="vantor", collections=["lg01", "lg02", "lg03", "lg04", "lg05", "lg06"],
@@ -93,13 +95,21 @@ def _matches(found: pd.DataFrame, row, site_geom) -> tuple:
     return hit, how
 
 
-def _search(source: dict, site, date: str) -> pd.DataFrame:
+def _search(source: dict, site, date: str, wanted=()) -> pd.DataFrame:
+    """The catalog items at the site around the date; when none of the `wanted` acquisition IDs are among them, the source's
+    `fallback` collections are searched too (Kuva: a capture that is only at L1B)."""
     day = pd.Timestamp(date)
     if source["provider"] == "kuva":
         multistac.get_provider("kuva").quicklooks = True       # Kuva sends its previews inside the search results
-    found = multistac.search(site, f"{day - pd.Timedelta(days=1):%Y-%m-%d}", f"{day + pd.Timedelta(days=1):%Y-%m-%d}",
-                             {source["provider"]: source["collections"]}, include_assets=True, compact=False, progress=False,
-                             max_workers=2).gdf
+    found, wanted = None, {str(w) for w in wanted}
+    for collections in [source["collections"]] + ([source["fallback"]] if source.get("fallback") else []):
+        more = multistac.search(site, f"{day - pd.Timedelta(days=1):%Y-%m-%d}", f"{day + pd.Timedelta(days=1):%Y-%m-%d}",
+                                {source["provider"]: collections}, include_assets=True, compact=False, progress=False,
+                                max_workers=2).gdf
+        found = more if found is None or not len(found) else pd.concat([found, more]) if len(more) else found
+        have = set(found.acquisition_id.astype(str)) if len(found) else set()
+        if not wanted or wanted <= have:
+            break
     return found.drop_duplicates("id") if len(found) else found
 
 
@@ -326,7 +336,7 @@ def build(selection, out: Optional[Path] = None, tab: Optional[str] = None, limi
         (site_name, date), index = group
         site = site_table[site_table.site_name == site_name]
         try:
-            found = _search(source, site, date) if source["assets"] else None
+            found = _search(source, site, date, rows.loc[index].acquisition_id) if source["assets"] else None
         except Exception as error:                       # a failed search shows as "not found" on its cards
             tqdm.write(f"  search failed: {site_name} {date}: {str(error)[:120]}")   # printed above the bar
             found = None

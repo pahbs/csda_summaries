@@ -1,4 +1,5 @@
 import geopandas as gpd
+import time
 import pandas as pd
 from shapely.geometry import Point, box
 import numpy as np
@@ -40,18 +41,44 @@ def update_sites_attributes(sites_gdf, site_configs):
     
     return sites_updated, all_sites
     
+# tab ids (gid) of the Evaluation Sites database, for the CSV export
+SHEET_GIDS = {'Evaluation Sites': 538266839, 'Corner Reflector Sites': 2053144390}
+NUMERIC_COLUMNS = ['site_id', 'Longitude', 'Latitude', 'aoi_size_km', 'max_view_angle', 'min_num_acqs', 'ideal_num_acqs',
+                   'max_cloud_pct_aoi', 'max_cloud_pct_scene', 'aoi_level']
+
+
 def read_from_sheet(SPREADSHEET_ID = '13MrpqFtAOqQY9WdW9lHNsqjCbG-e3VQkEDbHOGIKa6k', SHEET_NAME = 'Evaluation Sites', CSDA_ONLY=True):
     # 2. Encode the sheet name for safe use in a URL
     ENCODED_SHEET_NAME = quote(SHEET_NAME)
     
-    # 3. Construct the full URL using the gviz/tq endpoint
-    url = f"https://docs.google.com/spreadsheets/d/{SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet={ENCODED_SHEET_NAME}"
+    # 3. The tab's CSV export (every row). Not the gviz/tq endpoint: it leaves out rows hidden by a filter in the sheet
+    #    (30 Dec 2026: a filter on Use Case cut Evaluation Sites from 773 rows to 39), and it blanks cells whose type
+    #    differs from most of their column
+    gid = SHEET_GIDS.get(SHEET_NAME)
+    if gid is not None:
+        url = f"https://docs.google.com/spreadsheets/d/{SPREADSHEET_ID}/export?format=csv&gid={gid}"
+    else:
+        url = f"https://docs.google.com/spreadsheets/d/{SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet={ENCODED_SHEET_NAME}"
     
     # 4. Use pandas to read the CSV data directly from the URL
     try:
-        sites = pd.read_csv(url)
+        for attempt in range(5):                  # Google sometimes drops the connection: try again
+            try:
+                sites = pd.read_csv(url)
+                break
+            except Exception as e:
+                if attempt == 4:
+                    raise
+                print(f'{SHEET_NAME}: read failed ({e}), trying again')
+                time.sleep(5 * (attempt + 1))
         
         if SHEET_NAME == 'Evaluation Sites':
+            # numbers as the gviz endpoint gave them: text in a number column (e.g. 'full disk', '1 per sensor', '2*')
+            # becomes blank; '100%' becomes 100
+            for c in NUMERIC_COLUMNS:
+                if c in sites:
+                    v = sites[c].astype(str).str.strip().str.rstrip('%').where(sites[c].notna())
+                    sites[c] = pd.to_numeric(v, errors='coerce')
             #sites['Site Name'] = sites['Site Name abbrev'].str.rstrip()
             # If no abbreviation set, then just use Site Name
             sites['Site Name'] = sites['Site Name abbrev'].fillna(sites['Site Name']).str.rstrip()
